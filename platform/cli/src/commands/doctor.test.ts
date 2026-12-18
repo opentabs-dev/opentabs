@@ -892,6 +892,21 @@ describe('defaultMcpClientLocations', () => {
       rmSync(projectDir, { recursive: true, force: true });
     }
   });
+
+  test('includes Antigravity workspace path when .agents/mcp_config.json exists without package.json or .git', () => {
+    const nonProjectDir = mkdtempSync(join(tmpdir(), 'opentabs-cwd-antigravity-'));
+    try {
+      const agentsDir = join(nonProjectDir, '.agents');
+      mkdirSync(agentsDir, { recursive: true });
+      const mcpConfigPath = join(agentsDir, 'mcp_config.json');
+      writeFileSync(mcpConfigPath, JSON.stringify({ mcpServers: { opentabs: {} } }));
+      vi.spyOn(process, 'cwd').mockReturnValue(nonProjectDir);
+      const locations = defaultMcpClientLocations();
+      expect(locations).toContainEqual({ name: 'Antigravity', path: mcpConfigPath });
+    } finally {
+      rmSync(nonProjectDir, { recursive: true, force: true });
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------
