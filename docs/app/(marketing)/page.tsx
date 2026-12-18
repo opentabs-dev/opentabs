@@ -152,6 +152,7 @@ export default function Home() {
             { name: 'Cursor', href: 'https://cursor.com' },
             { name: 'Windsurf', href: 'https://windsurf.com' },
             { name: 'OpenCode', href: 'https://github.com/anomalyco/opencode' },
+            { name: 'Antigravity', href: 'https://antigravity.google' },
           ].map(client => (
             <a
               key={client.name}

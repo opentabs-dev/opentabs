@@ -648,6 +648,23 @@ describe('checkMcpClientConfig', () => {
     expect(result.detail).toContain('Cursor');
   });
 
+  test('returns pass when Antigravity config has opentabs entry', async () => {
+    const configDir = join(TEST_BASE_DIR, 'mcp-antigravity');
+    mkdirSync(configDir, { recursive: true });
+    const configPath = join(configDir, 'mcp_config.json');
+    await writeFile(
+      configPath,
+      JSON.stringify({ mcpServers: { opentabs: { url: 'http://127.0.0.1:9515/mcp' } } }),
+      'utf-8',
+    );
+
+    const result = await checkMcpClientConfig([{ name: 'Antigravity', path: configPath }]);
+    expect(result.ok).toBe(true);
+    expect(result.label).toBe('MCP client config');
+    expect(result.detail).toContain('Antigravity');
+    expect(result.detail).toContain(configPath);
+  });
+
   test('returns warn when no config files exist', async () => {
     const result = await checkMcpClientConfig([
       { name: 'Claude Code', path: join(TEST_BASE_DIR, 'nonexistent', 'mcp.json') },
@@ -837,6 +854,7 @@ describe('defaultMcpClientLocations', () => {
     expect(homePaths.length).toBeGreaterThan(0);
     expect(locations.some(l => l.name === 'Claude Code')).toBe(true);
     expect(locations.some(l => l.name === 'Windsurf')).toBe(true);
+    expect(locations.some(l => l.name === 'Antigravity')).toBe(true);
   });
 
   test('excludes CWD-relative paths when CWD is filesystem root', () => {
@@ -869,6 +887,7 @@ describe('defaultMcpClientLocations', () => {
       expect(cwdPaths.length).toBeGreaterThan(0);
       expect(cwdPaths.some(l => l.name === 'Cursor')).toBe(true);
       expect(cwdPaths.some(l => l.name === 'OpenCode')).toBe(true);
+      expect(cwdPaths.some(l => l.name === 'Antigravity')).toBe(true);
     } finally {
       rmSync(projectDir, { recursive: true, force: true });
     }

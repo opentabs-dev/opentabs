@@ -239,6 +239,13 @@ const getMcpClientConfigs = (
         mcpServers: { opentabs: { serverUrl: mcpUrl, ...(authHeaders && { headers: authHeaders }) } },
       },
     },
+    {
+      label: 'Antigravity',
+      file: '~/.gemini/config/mcp_config.json',
+      json: {
+        mcpServers: { opentabs: { url: mcpUrl, ...(authHeaders && { headers: authHeaders }) } },
+      },
+    },
   ];
 };
 
