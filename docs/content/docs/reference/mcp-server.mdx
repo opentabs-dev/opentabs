@@ -847,6 +847,23 @@ Add to `~/.codeium/windsurf/mcp_config.json`:
 }
 ```
 
+### Antigravity
+
+Add to `~/.gemini/config/mcp_config.json` (or `.agents/mcp_config.json` in your workspace):
+
+```json
+{
+  "mcpServers": {
+    "opentabs": {
+      "url": "http://127.0.0.1:9515/mcp",
+      "headers": {
+        "Authorization": "Bearer <secret>"
+      }
+    }
+  }
+}
+```
+
 Replace `<secret>` with the value from your config:
 
 ```bash
