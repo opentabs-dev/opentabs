@@ -847,6 +847,23 @@ Add to `~/.codeium/windsurf/mcp_config.json`:
 }
 ```
 
+### Antigravity
+
+Add to `~/.gemini/config/mcp_config.json` (keep the bearer secret in your private home config rather than a shared workspace `.agents/mcp_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "opentabs": {
+      "url": "http://127.0.0.1:9515/mcp",
+      "headers": {
+        "Authorization": "Bearer <secret>"
+      }
+    }
+  }
+}
+```
+
 Replace `<secret>` with the value from your config:
 
 ```bash

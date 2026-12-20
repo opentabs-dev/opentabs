@@ -330,6 +330,7 @@ const defaultMcpClientLocations = (): McpClientLocation[] => {
   const home = homedir();
   const cwd = process.cwd();
   const cwdIsProject = isCwdProjectDirectory();
+  const antigravityWorkspacePath = join(cwd, '.agents', 'mcp_config.json');
   return [
     { name: 'Claude Code', path: join(home, '.claude.json') },
     { name: 'Cursor', path: join(home, '.cursor', 'mcp.json') },
@@ -337,6 +338,10 @@ const defaultMcpClientLocations = (): McpClientLocation[] => {
     { name: 'OpenCode', path: join(home, '.config', 'opencode', 'opencode.json') },
     ...(cwdIsProject ? [{ name: 'OpenCode', path: join(cwd, 'opencode.json') }] : []),
     { name: 'Windsurf', path: join(home, '.codeium', 'windsurf', 'mcp_config.json') },
+    { name: 'Antigravity', path: join(home, '.gemini', 'config', 'mcp_config.json') },
+    ...(cwdIsProject || (cwd !== '/' && existsSync(antigravityWorkspacePath))
+      ? [{ name: 'Antigravity', path: antigravityWorkspacePath }]
+      : []),
   ];
 };
 
@@ -359,7 +364,7 @@ const checkMcpClientConfig = async (
           'mcp' in parsed && parsed.mcp !== null && typeof parsed.mcp === 'object' && 'opentabs' in parsed.mcp;
 
         if (hasMcpServersOpentabs || hasMcpOpentabs) {
-          return pass('MCP client config', `${client.name} (${client.path})`);
+          return pass('MCP client config', `found "opentabs" entry in ${client.name} (${client.path})`);
         }
       }
     } catch {
