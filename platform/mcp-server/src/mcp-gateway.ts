@@ -64,10 +64,12 @@ const GATEWAY_TOOLS: Array<{ name: string; description: string; inputSchema: Rec
 /** Annotate tools with their plugin name for filtering */
 const annotateTools = (
   state: ServerState,
+  pluginFilter?: string,
 ): Array<{ name: string; description: string; plugin: string; inputSchema: Record<string, unknown> }> => {
-  const allTools = getAllToolsList(state);
+  const allTools = getAllToolsList(state, pluginFilter);
+  const browserNames = new Set(state.cachedBrowserTools.map(t => t.name));
   return allTools.map(t => {
-    if (state.cachedBrowserTools.some(bt => bt.name === t.name)) {
+    if (browserNames.has(t.name)) {
       return { ...t, plugin: 'browser' };
     }
     if (PLATFORM_TOOL_NAMES.has(t.name)) {
@@ -87,8 +89,7 @@ const handleListTools = (
   args: Record<string, unknown>,
 ): { content: Array<{ type: 'text'; text: string }> } => {
   const pluginFilter = typeof args.plugin === 'string' && args.plugin.length > 0 ? args.plugin : undefined;
-  const annotated = annotateTools(state);
-  const filtered = pluginFilter ? annotated.filter(t => t.plugin === pluginFilter) : annotated;
+  const filtered = annotateTools(state, pluginFilter);
   return {
     content: [{ type: 'text' as const, text: serializeToolOutput(filtered) }],
   };

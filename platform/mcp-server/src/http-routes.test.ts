@@ -251,7 +251,7 @@ const createTestHandlers = (
   overrides: {
     getHotState?: () => { reloadCount: number; lastReloadTimestamp: number; lastReloadDurationMs: number } | undefined;
   } = {},
-): { handlers: HotHandlers; state: ReturnType<typeof createState>; transports: Map<string, never> } => {
+) => {
   const state = createState();
   const transports = new Map<string, never>();
   const sessionServers: McpServerInstance[] = [];
@@ -266,7 +266,7 @@ const createTestHandlers = (
     gatewaySessionServers,
     getHotState,
   });
-  return { handlers, state, transports };
+  return { handlers, state, transports, sessionServers, gatewayTransports, gatewaySessionServers };
 };
 
 /** Minimal mock server adapter (only needed for WebSocket upgrade paths, not HTTP) */
@@ -1115,6 +1115,29 @@ describe('WebSocket upgrade origin check', () => {
     expect(res).toBeUndefined();
   });
 });
+
+test.each(['/mcp', '/mcp/gateway'])(
+  'rejected %s handshakes release both the session and the transport',
+  async endpoint => {
+    const { handlers, sessionServers, gatewaySessionServers, transports, gatewayTransports } = createTestHandlers();
+    const response = await handlers.fetch(
+      new Request(`http://localhost${endpoint}`, {
+        method: 'POST',
+        headers: { Host: 'localhost', 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'initialize',
+          params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'test', version: '1' } },
+        }),
+      }),
+      mockServer,
+    );
+    expect(response?.status).toBe(406);
+    expect(sessionServers.length + gatewaySessionServers.length).toBe(0);
+    expect(transports.size + gatewayTransports.size).toBe(0);
+  },
+);
 
 describe('/mcp session creation rate limiting', () => {
   test('returns 429 after 5 new session attempts per minute', async () => {

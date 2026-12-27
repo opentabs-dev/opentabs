@@ -1,5 +1,5 @@
 import { CallToolRequestSchema } from '@modelcontextprotocol/sdk/types.js';
-import { describe, expect, test } from 'vitest';
+import { assert, describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import type { BrowserToolDefinition } from './browser-tools/definition.js';
 import { buildConfigStatePayload } from './extension-handlers.js';
@@ -998,6 +998,24 @@ describe('registerMcpHandlers — generic dispatch error sanitization', () => {
 });
 
 describe('getAllToolsList — instance schema injection', () => {
+  test('defaulted inputs are optional for callers and materialized before dispatch', () => {
+    const state = createState();
+    const plugin = createPlugin('sample', ['list']);
+    const schema = z.toJSONSchema(
+      z.object({ project: z.string(), count: z.number().default(50), archived: z.boolean().default(false) }),
+    );
+    const { $schema: _, ...input } = schema;
+    state.registry = buildRegistry([{ ...plugin, tools: plugin.tools.map(t => ({ ...t, input_schema: input })) }], []);
+    const tool = getAllToolsList(state).find(t => t.name === 'sample__list');
+    expect(tool?.inputSchema.required).toEqual(['project']);
+    const validate = state.registry.toolLookup.get('sample__list')?.validate;
+    const args = { project: 'sample' };
+    expect(validate?.(args)).toBe(true);
+    expect(args).toEqual({ project: 'sample', count: 50, archived: false });
+    expect(validate?.({})).toBe(false);
+    expect(validate?.({ project: 'sample', count: 'wrong' })).toBe(false);
+  });
+
   test('plugin with instanceMap having 2+ entries gets instance enum parameter', () => {
     const state = createState();
     const plugin: RegisteredPlugin = {
@@ -1060,7 +1078,8 @@ describe('getAllToolsList — instance schema injection', () => {
     const tools = getAllToolsList(state);
     const appTool = tools.find(t => t.name === 'app__action');
 
-    const properties = (appTool?.inputSchema as Record<string, unknown>).properties as Record<string, unknown>;
+    assert.isDefined(appTool);
+    const properties = appTool.inputSchema.properties as Record<string, unknown>;
     const instanceDef = properties.instance as { enum: string[] };
     expect(instanceDef.enum).toEqual(['alpha', 'beta', 'gamma']);
   });
@@ -1077,7 +1096,8 @@ describe('getAllToolsList — instance schema injection', () => {
     const tools = getAllToolsList(state);
     const sqlpadTool = tools.find(t => t.name === 'sqlpad__run_query');
 
-    const properties = (sqlpadTool?.inputSchema as Record<string, unknown>).properties as Record<string, unknown>;
+    assert.isDefined(sqlpadTool);
+    const properties = sqlpadTool.inputSchema.properties as Record<string, unknown>;
     expect(properties.instance).toBeUndefined();
   });
 
@@ -1089,7 +1109,8 @@ describe('getAllToolsList — instance schema injection', () => {
     const tools = getAllToolsList(state);
     const slackTool = tools.find(t => t.name === 'slack__send_message');
 
-    const properties = (slackTool?.inputSchema as Record<string, unknown>).properties as Record<string, unknown>;
+    assert.isDefined(slackTool);
+    const properties = slackTool.inputSchema.properties as Record<string, unknown>;
     expect(properties.instance).toBeUndefined();
   });
 
@@ -1128,7 +1149,8 @@ describe('getAllToolsList — instance schema injection', () => {
     const tools = getAllToolsList(state);
     const sqlpadTool = tools.find(t => t.name === 'sqlpad__run_query');
 
-    const properties = (sqlpadTool?.inputSchema as Record<string, unknown>).properties as Record<string, unknown>;
+    assert.isDefined(sqlpadTool);
+    const properties = sqlpadTool.inputSchema.properties as Record<string, unknown>;
     expect(properties.tabId).toBeDefined();
     expect(properties.instance).toBeDefined();
   });
@@ -1142,9 +1164,8 @@ describe('getAllToolsList — instance schema injection', () => {
     const tools = getAllToolsList(state);
     const browserTool = tools.find(t => t.name === 'browser_list_tabs');
 
-    const properties = (browserTool?.inputSchema as Record<string, unknown>).properties as
-      | Record<string, unknown>
-      | undefined;
+    assert.isDefined(browserTool);
+    const properties = browserTool.inputSchema.properties as Record<string, unknown> | undefined;
     if (properties) {
       expect(properties.instance).toBeUndefined();
     }

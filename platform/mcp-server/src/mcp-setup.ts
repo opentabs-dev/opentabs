@@ -343,15 +343,27 @@ const descriptionPrefix = (state: ServerState, pluginName: string, toolName: str
  */
 export const getAllToolsList = (
   state: ServerState,
+  pluginFilter?: string,
 ): Array<{ name: string; description: string; inputSchema: Record<string, unknown> }> => {
   const tools: Array<{ name: string; description: string; inputSchema: Record<string, unknown> }> = [];
 
-  for (const plugin of state.registry.plugins.values()) {
+  // A filtered gateway request only needs schemas for the selected plugin.
+  const selected = pluginFilter ? state.registry.plugins.get(pluginFilter) : undefined;
+  const plugins = pluginFilter ? (selected ? [selected] : []) : state.registry.plugins.values();
+  for (const plugin of plugins) {
     for (const toolDef of plugin.tools) {
       const prefixed = prefixedToolName(plugin.name, toolDef.name);
       const prefix = descriptionPrefix(state, plugin.name, toolDef.name);
       const clonedSchema = structuredClone(toolDef.input_schema);
       const properties = (clonedSchema.properties ?? {}) as Record<string, unknown>;
+      // Zod output schemas include defaulted properties in required. Ajv
+      // fills those values before dispatch, so clients may omit them.
+      if (Array.isArray(clonedSchema.required)) {
+        clonedSchema.required = clonedSchema.required.filter((key: string) => {
+          const field = properties[key];
+          return !(field && typeof field === 'object' && Object.hasOwn(field, 'default'));
+        });
+      }
       properties.tabId = {
         type: 'integer',
         minimum: 1,
@@ -380,16 +392,18 @@ export const getAllToolsList = (
     }
   }
 
-  for (const cached of state.cachedBrowserTools) {
-    const prefix = descriptionPrefix(state, 'browser', cached.name);
-    tools.push({
-      name: cached.name,
-      description: `${prefix}${cached.description}`,
-      inputSchema: cached.inputSchema,
-    });
+  if (!pluginFilter || pluginFilter === 'browser') {
+    for (const cached of state.cachedBrowserTools) {
+      const prefix = descriptionPrefix(state, 'browser', cached.name);
+      tools.push({
+        name: cached.name,
+        description: `${prefix}${cached.description}`,
+        inputSchema: cached.inputSchema,
+      });
+    }
   }
-
-  // Platform tools: always available, no permission prefixes, not shown in side panel.
+  if (pluginFilter && pluginFilter !== 'platform') return tools;
+  // Platform tools have no permission prefix.
   for (const pt of PLATFORM_TOOLS) {
     tools.push({
       name: pt.name,

@@ -30,15 +30,9 @@ import {
 } from './extension-protocol.js';
 import { getLogCount } from './log-buffer.js';
 import { log } from './logger.js';
-import { createGatewayMcpServer } from './mcp-gateway.js';
+import { annotateTools, createGatewayMcpServer } from './mcp-gateway.js';
 import type { McpServerInstance } from './mcp-setup.js';
-import {
-  checkToolCallable,
-  createMcpServer,
-  getAllToolsList,
-  notifyToolListChanged,
-  PLATFORM_TOOL_NAMES,
-} from './mcp-setup.js';
+import { checkToolCallable, createMcpServer, notifyToolListChanged } from './mcp-setup.js';
 import type { DispatchCallbacks, RequestHandlerExtra } from './mcp-tool-dispatch.js';
 import {
   handleBrowserToolCall,
@@ -436,23 +430,7 @@ const handleListTools = (req: Request, url: URL, state: ServerState): Response =
   const authError = checkBearerAuth(req, state.wsSecret);
   if (authError) return authError;
 
-  const pluginFilter = url.searchParams.get('plugin');
-  const allTools = getAllToolsList(state);
-
-  const annotated = allTools.map(t => {
-    if (state.cachedBrowserTools.some(bt => bt.name === t.name)) {
-      return { ...t, plugin: 'browser' };
-    }
-    if (PLATFORM_TOOL_NAMES.has(t.name)) {
-      return { ...t, plugin: 'platform' };
-    }
-    const lookup = state.registry.toolLookup.get(t.name);
-    return { ...t, plugin: lookup?.pluginName ?? 'unknown' };
-  });
-
-  const filtered = pluginFilter ? annotated.filter(t => t.plugin === pluginFilter) : annotated;
-
-  return Response.json(filtered);
+  return Response.json(annotateTools(state, url.searchParams.get('plugin') || undefined));
 };
 
 /** Tool invocation endpoint (POST /tools/:name/call) */
@@ -697,13 +675,14 @@ const handlePluginSettings = async (
   return Response.json({ ok: true });
 };
 
-/** MCP Streamable HTTP transport (/mcp — POST/GET/DELETE) */
+/** Standard and gateway clients share the HTTP lifecycle and keep separate session maps. */
 const handleMcp = async (
   req: Request,
   server: ServerAdapter,
   state: ServerState,
   transports: Map<string, WebStandardStreamableHTTPServerTransport>,
   sessionServers: McpServerInstance[],
+  endpoint: '/mcp' | '/mcp/gateway',
 ): Promise<Response> => {
   const authError = checkBearerAuth(req, state.wsSecret);
   if (authError) return authError;
@@ -726,7 +705,7 @@ const handleMcp = async (
     }
 
     // New session — rate-limit session creation to prevent resource exhaustion
-    if (!checkEndpointRateLimit(state, '/mcp-session-create', 5)) {
+    if (!checkEndpointRateLimit(state, `${endpoint}-session-create`, 5)) {
       return new Response('Too Many Requests', { status: 429, headers: { 'Retry-After': '60' } });
     }
 
@@ -749,6 +728,7 @@ const handleMcp = async (
           transports.set(sid, transport);
           // Track which transport this session is connected to for stale sweep
           if (sessionServer) {
+            sessionServers.push(sessionServer);
             state.sessionTransportIds.set(sessionServer, sid);
           }
           log.info(`MCP client connected (session: ${sid})`);
@@ -768,135 +748,15 @@ const handleMcp = async (
       };
 
       try {
-        sessionServer = await createMcpServer(state);
-        sessionServers.push(sessionServer);
+        sessionServer = await (endpoint === '/mcp' ? createMcpServer(state) : createGatewayMcpServer(state));
         await sessionServer.connect(transport);
-        return await transport.handleRequest(req, { parsedBody: body });
+        const response = await transport.handleRequest(req, { parsedBody: body });
+        // The SDK can reject the handshake with an HTTP error without throwing.
+        if (!response.ok || !transport.sessionId) await transport.close();
+        return response;
       } catch (err) {
         removeSession();
-        throw err;
-      }
-    }
-
-    if (sessionId) {
-      // Session ID was provided but not found — stale/expired session.
-      // MCP spec (2025-03-26) §3: respond with 404 so clients auto-reconnect.
-      return Response.json(
-        {
-          jsonrpc: '2.0',
-          error: { code: -32600, message: 'Session not found' },
-          id: null,
-        },
-        { status: 404 },
-      );
-    }
-
-    return Response.json(
-      {
-        jsonrpc: '2.0',
-        error: {
-          code: -32600,
-          message: 'Bad Request: missing session or not an initialize request',
-        },
-        id: null,
-      },
-      { status: 400 },
-    );
-  }
-
-  if (req.method === 'GET') {
-    if (!sessionId) {
-      return new Response('Method Not Allowed', { status: 405 });
-    }
-    const getTransport = transports.get(sessionId);
-    if (getTransport) {
-      return getTransport.handleRequest(req);
-    }
-    return new Response('Session not found', { status: 404 });
-  }
-
-  if (req.method === 'DELETE') {
-    if (!sessionId) {
-      return new Response('Method Not Allowed', { status: 405 });
-    }
-    const delTransport = transports.get(sessionId);
-    if (delTransport) {
-      return delTransport.handleRequest(req);
-    }
-    return new Response('Session not found', { status: 404 });
-  }
-
-  return new Response('Method not allowed', { status: 405 });
-};
-
-/** MCP Gateway Streamable HTTP transport (/mcp/gateway — POST/GET/DELETE) */
-const handleGatewayMcp = async (
-  req: Request,
-  server: ServerAdapter,
-  state: ServerState,
-  transports: Map<string, WebStandardStreamableHTTPServerTransport>,
-  sessionServers: McpServerInstance[],
-): Promise<Response> => {
-  const authError = checkBearerAuth(req, state.wsSecret);
-  if (authError) return authError;
-  server.timeout(req, 0);
-
-  const sessionId = req.headers.get('mcp-session-id');
-
-  if (req.method === 'POST') {
-    if (sessionId) {
-      const existingTransport = transports.get(sessionId);
-      if (existingTransport) {
-        return existingTransport.handleRequest(req);
-      }
-    }
-
-    if (!checkEndpointRateLimit(state, '/mcp/gateway-session-create', 5)) {
-      return new Response('Too Many Requests', { status: 429, headers: { 'Retry-After': '60' } });
-    }
-
-    const body: unknown = await req.json().catch(() => null);
-    if (body && isInitializeRequest(body)) {
-      let sessionServer: McpServerInstance | null = null;
-
-      const removeSession = (): void => {
-        if (sessionServer) {
-          const idx = sessionServers.indexOf(sessionServer);
-          if (idx !== -1) sessionServers.splice(idx, 1);
-          sessionServer = null;
-        }
-      };
-
-      const transport = new WebStandardStreamableHTTPServerTransport({
-        sessionIdGenerator: () => crypto.randomUUID(),
-        onsessioninitialized: (sid: string) => {
-          transports.set(sid, transport);
-          if (sessionServer) {
-            state.sessionTransportIds.set(sessionServer, sid);
-          }
-          log.info(`MCP gateway client connected (session: ${sid})`);
-        },
-        onsessionclosed: (sid: string) => {
-          transports.delete(sid);
-          removeSession();
-          log.info(`MCP gateway client disconnected (session: ${sid})`);
-        },
-      });
-
-      transport.onclose = () => {
-        if (transport.sessionId) {
-          transports.delete(transport.sessionId);
-        }
-        removeSession();
-      };
-
-      try {
-        sessionServer = await createGatewayMcpServer(state);
-        sessionServers.push(sessionServer);
-        await sessionServer.connect(transport);
-        return await transport.handleRequest(req, { parsedBody: body });
-      } catch (err) {
-        removeSession();
+        await transport.close();
         throw err;
       }
     }
@@ -1082,8 +942,8 @@ const createHandleFetch =
     if (url.pathname === '/__test/simulate-server-update' && req.method === 'POST')
       return handleTestSimulateServerUpdate(req, state);
     if (url.pathname === '/mcp/gateway')
-      return handleGatewayMcp(req, server, state, gatewayTransports, gatewaySessionServers);
-    if (url.pathname === '/mcp') return handleMcp(req, server, state, transports, sessionServers);
+      return handleMcp(req, server, state, gatewayTransports, gatewaySessionServers, '/mcp/gateway');
+    if (url.pathname === '/mcp') return handleMcp(req, server, state, transports, sessionServers, '/mcp');
 
     // OAuth discovery probes: the MCP SDK's parseErrorResponse() expects JSON
     // responses from well-known endpoints. Return RFC 8414-compatible 404 JSON.

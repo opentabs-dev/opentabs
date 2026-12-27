@@ -66,7 +66,7 @@ const buildRegistry = (
   loadedPlugins: readonly RegisteredPlugin[],
   failures: readonly FailedPlugin[],
 ): PluginRegistry => {
-  const ajv = new AjvValidator({ allErrors: false });
+  const ajv = new AjvValidator({ allErrors: false, useDefaults: true });
   const plugins = new Map<string, RegisteredPlugin>();
   const toolLookup = new Map<string, ToolLookupEntry>();
 
