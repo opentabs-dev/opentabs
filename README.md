@@ -92,6 +92,19 @@ npm run check     # build + type-check + lint + knip + test
 
 [Development Setup guide](https://opentabs.dev/docs/contributing/dev-setup) &nbsp;&middot;&nbsp; [Discord](https://discord.gg/vDQDRz6S)
 
+## Sponsor OpenTabs
+
+Sponsorship helps maintain OpenTabs and its plugins. We offer two monthly placements for companies that want to reach developers building AI agents.
+
+| Placement | Monthly rate (USD) | What's included |
+| --- | ---: | --- |
+| README | $250 | A logo and link in this section |
+| Featured | $500 | A logo and link here and on the [OpenTabs homepage](https://opentabs.dev) |
+
+We label paid placements and review each sponsor before publication. Sponsorship gives no influence over plugin permissions, code review, or the project roadmap.
+
+[Email Ralph about sponsorship](mailto:ralph@opentabs.dev?subject=OpenTabs%20sponsorship) with a product link, preferred placement, and proposed dates. For a custom campaign, include a short description of the format you have in mind.
+
 ## License
 
 [MIT](LICENSE) — Not affiliated with or endorsed by any third-party service. [Full disclaimer](DISCLAIMER.md).
