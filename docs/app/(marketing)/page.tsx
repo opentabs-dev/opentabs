@@ -10,6 +10,7 @@ import {
   KanbanIcon,
   LayoutDashboardIcon,
   LockIcon,
+  type LucideIcon,
   MessageSquareIcon,
   MusicIcon,
   PackageIcon,
@@ -20,9 +21,9 @@ import {
   SparklesIcon,
   TerminalIcon,
   TrendingUpIcon,
-  type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
+import { AgentSetup } from '@/components/AgentSetup';
 import Footer from '@/components/footer';
 import { Button, Text } from '@/components/retroui';
 
@@ -55,8 +56,7 @@ const steps = [
   {
     step: 1,
     title: 'Your AI sends a tool call',
-    description:
-      'Claude, Cursor, or any MCP client calls a tool like discord_send_message — just a normal MCP tool call.',
+    description: 'Codex, Claude Code, or another MCP client calls a tool such as discord__send_message.',
   },
   {
     step: 2,
@@ -100,46 +100,39 @@ export default function Home() {
   return (
     <div>
       {/* ── Hero ──────────────────────────────────────────── */}
-      <section className="container mx-auto max-w-6xl px-4 pt-14 pb-8 lg:px-0 lg:pt-20 lg:pb-10">
+      <section className="container mx-auto max-w-6xl px-4 pt-10 pb-8 sm:pt-14 lg:px-0 lg:pt-20 lg:pb-10">
         <div className="mx-auto max-w-3xl text-center">
-          <Text as="h1" className="text-foreground mb-6 text-5xl lg:text-6xl">
+          <Text as="h1" className="text-foreground mb-5 text-[clamp(2rem,10vw,3rem)] leading-none lg:text-6xl">
             Every web app
             <br />
             is an API
           </Text>
-          <p className="text-muted-foreground mx-auto mb-10 max-w-xl text-sm leading-relaxed">
-            Web apps already have internal APIs — the same ones their frontends use. OpenTabs reverse-engineered them
-            and exposed them as{' '}
-            <Link href="https://modelcontextprotocol.io/" target="_blank" className="underline underline-offset-4">
-              MCP tools
-            </Link>{' '}
-            today. Your AI calls the same backend the frontend calls — through your browser, using your existing
-            session. No screenshots. No DOM. No guessing.
+          <p className="text-muted-foreground mx-auto mb-8 max-w-xl text-base leading-relaxed">
+            Connect your AI to the apps you’re signed in to through Chrome. OpenTabs runs locally and you choose which
+            tools it can use.
           </p>
-          <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
-            <Link href="/docs/quick-start" passHref>
-              <Button>Get Started</Button>
+          <AgentSetup />
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm font-semibold">
+            <Link href="/docs/quick-start" className="inline-flex min-h-11 items-center underline underline-offset-4">
+              Quick Start
             </Link>
-            <Link href={GITHUB_URL} target="_blank" passHref>
-              <Button variant="outline">
-                <SiGithub size={16} className="mr-2" />
-                GitHub
-              </Button>
-            </Link>
-            <Link href={DISCORD_URL} target="_blank" passHref>
-              <Button variant="outline">
-                <SiDiscord size={16} className="mr-2" />
-                Discord
-              </Button>
-            </Link>
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-2 hover:underline">
+              <SiGithub size={16} aria-hidden />
+              GitHub
+            </a>
+            <a
+              href={DISCORD_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-2 hover:underline">
+              <SiDiscord size={16} aria-hidden />
+              Discord
+            </a>
           </div>
-        </div>
-      </section>
-
-      {/* ── Install ───────────────────────────────────────── */}
-      <section className="container mx-auto max-w-2xl px-4 pb-12 lg:px-0">
-        <div className="border-foreground bg-card border-2 p-4 font-mono text-sm">
-          <span className="text-muted-foreground">$</span> npm install -g @opentabs-dev/cli && opentabs start
         </div>
       </section>
 
@@ -148,8 +141,10 @@ export default function Home() {
         <p className="text-muted-foreground mb-4 text-center text-xs tracking-widest uppercase">Works with</p>
         <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
           {[
+            { name: 'Codex', href: 'https://developers.openai.com/codex/' },
             { name: 'Claude Code', href: 'https://github.com/anthropics/claude-code' },
             { name: 'Cursor', href: 'https://cursor.com' },
+            { name: 'VS Code', href: 'https://code.visualstudio.com/' },
             { name: 'Windsurf', href: 'https://windsurf.com' },
             { name: 'OpenCode', href: 'https://github.com/anomalyco/opencode' },
           ].map(client => (
@@ -165,7 +160,7 @@ export default function Home() {
           ))}
         </div>
         <p className="text-muted-foreground mt-3 text-center text-xs">
-          And any MCP client that supports Streamable HTTP.
+          Also works with MCP clients that support stdio or Streamable HTTP.
         </p>
       </section>
 
@@ -247,13 +242,11 @@ export default function Home() {
             <p className="text-muted-foreground mb-6 text-sm leading-relaxed">
               A{' '}
               <Link
-                href={`${GITHUB_URL}/tree/main/.claude/skills/build-plugin`}
-                target="_blank"
+                href="/docs/first-plugin#optional-plugin-development-skill"
                 className="underline underline-offset-4">
-                self-improving skill
+                plugin development skill
               </Link>{' '}
-              teaches AI agents the process — and gets better with every plugin built. Publish yours or keep it local
-              for internal tools.
+              guides AI agents through building and testing a plugin. Publish yours or keep it local for internal tools.
             </p>
             <Link href="/docs/guides/plugin-development" className="text-sm font-medium underline underline-offset-4">
               Plugin development guide
@@ -354,8 +347,8 @@ export default function Home() {
               <strong className="text-foreground">Full MCP</strong> gives you everything upfront.{' '}
               <strong className="text-foreground">Gateway</strong> exposes 2 meta-tools and lets your AI discover the
               rest on demand. <strong className="text-foreground">CLI mode</strong> has zero MCP overhead — your AI just
-              calls <code className="bg-card px-1 py-0.5 text-xs">opentabs tool call</code> via shell. Most users enable
-              3–5 plugins and only those tools load into context.{' '}
+              calls <code className="bg-card px-1 py-0.5 text-xs">opentabs tool call</code> via shell. Use Gateway to
+              request schemas for just one plugin at a time.{' '}
               <Link href="/docs/reference/mcp-server#connection-modes" className="underline underline-offset-4">
                 Learn more
               </Link>
@@ -385,17 +378,15 @@ export default function Home() {
             </p>
           </div>
           <div className="flex flex-shrink-0 flex-col gap-4 sm:flex-row">
-            <Link href="/docs/quick-start" passHref>
-              <Button className="bg-background" variant="outline">
-                Quick Start
-              </Button>
-            </Link>
-            <Link href={GITHUB_URL} target="_blank" passHref>
-              <Button className="bg-background" variant="outline">
-                <SiGithub size={16} className="mr-2" />
+            <Button asChild className="bg-background" variant="outline">
+              <Link href="/docs/quick-start">Quick Start</Link>
+            </Button>
+            <Button asChild className="bg-background" variant="outline">
+              <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+                <SiGithub size={16} className="mr-2" aria-hidden />
                 View on GitHub
-              </Button>
-            </Link>
+              </a>
+            </Button>
             <Link href={DISCORD_URL} target="_blank" passHref>
               <Button className="bg-background" variant="outline">
                 <SiDiscord size={16} className="mr-2" />

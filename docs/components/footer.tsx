@@ -7,6 +7,7 @@ const product = [
   { name: 'Installation', href: '/docs/install' },
   { name: 'Browser Tools', href: '/docs/reference/browser-tools' },
   { name: 'CLI Reference', href: '/docs/reference/cli' },
+  { name: 'AI setup and docs (llms.txt)', href: '/llms.txt' },
 ];
 
 const developers = [

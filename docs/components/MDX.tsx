@@ -8,6 +8,7 @@ import type React from 'react';
 import type { AnchorHTMLAttributes, HTMLAttributes } from 'react';
 import { Alert, Badge, Card, Text } from '@/components/retroui';
 import { cn } from '@/lib/utils';
+import { AgentSetup } from './AgentSetup';
 import { CodeBlock } from './CodeBlock';
 import { CliCommand } from './ComponentInstall';
 import {
@@ -112,6 +113,11 @@ const docComponents = {
   Image,
   Card,
   Alert,
+  AgentSetup: () => (
+    <div className="my-6">
+      <AgentSetup />
+    </div>
+  ),
   CliCommand,
   ArchitectureIllustration,
   ConfigDirectory,

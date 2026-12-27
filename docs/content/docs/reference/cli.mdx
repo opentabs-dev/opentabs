@@ -1,7 +1,7 @@
 ---
 title: CLI Commands
 description: Complete reference for the opentabs CLI — start the server, manage plugins, view logs, run diagnostics, configure settings, and manage telemetry.
-lastUpdated: 2026-04-15
+lastUpdated: 2026-12-27
 ---
 
 The `opentabs` CLI is the single entry point for everything platform-side: starting the server, managing plugins, checking status, viewing logs, and rotating secrets. I wanted one command that handles all of it, so you never have to remember which tool does what. Install it globally:
@@ -37,6 +37,35 @@ npm install -g @opentabs-dev/cli
 
 ---
 
+## opentabs setup
+
+Prepare the unpacked extension and a local stdio MCP entry. By default the command prints configuration for you to merge and leaves client files alone. It does not start Chrome or change permissions.
+
+```bash
+opentabs setup --client codex --register --skill --dry-run --json
+opentabs setup --client claude --register
+opentabs setup --client vscode --gateway
+```
+
+- `--client` accepts `codex`, `claude`, `vscode`, `cursor`, `opencode` or `generic` (default).
+- `--register` uses the installed Codex or Claude Code CLI to add a user entry if missing. An existing entry stays intact even if the requested mode or port differs.
+- A custom `OPENTABS_CONFIG_DIR` is passed to `opentabs start --config-dir` as an absolute path so GUI clients use the same extension and settings.
+- `--gateway` selects on-demand discovery. `--port` sets the local server port for the generated command.
+- `--skill` also installs the optional runtime Skill for Codex, Claude Code or the generic skills directory.
+- `--dry-run` previews the plan without writing files or calling a client. `--json` returns the requested mode, registration status, configuration, extension directory, optional skill result and next steps. Codex JSON represents the equivalent TOML settings.
+
+Load the reported directory in Chrome, reconnect your client and run `opentabs doctor`.
+
+## opentabs skill
+
+```bash
+opentabs skill show
+opentabs skill install --client codex --dry-run --json
+opentabs skill install --client claude
+```
+
+`show` prints a portable [Agent Skill](https://agentskills.io/specification). Inspect it before installing. `install` writes `opentabs/SKILL.md` under `~/.agents/skills` for [Codex](https://developers.openai.com/codex/skills/) and generic clients, or under the [Claude Code](https://code.claude.com/docs/en/skills) skills directory (default `~/.claude/skills`, configurable with `CLAUDE_CONFIG_DIR`). Identical files are kept. A customized file stops installation so you can compare changes. Restart the agent to discover the skill.
+
 ## opentabs start
 
 Start the MCP server in production mode.
@@ -62,18 +91,24 @@ opentabs start [options]
     <Table.Row>
       <Table.Cell className="font-medium">`--background`</Table.Cell>
       <Table.Cell>—</Table.Cell>
-      <Table.Cell>Start the server in the background. Writes a PID file to `~/.opentabs/server.pid` and exits immediately. Use `opentabs stop` to stop the server.</Table.Cell>
+      <Table.Cell>Start the server in the background. Writes a PID file to `~/.opentabs/server.pid` and exits once the server is ready. Use `opentabs stop` to stop the server.</Table.Cell>
     </Table.Row>
     <Table.Row>
       <Table.Cell className="font-medium">`--show-config`</Table.Cell>
       <Table.Cell>—</Table.Cell>
-      <Table.Cell>Print MCP client configuration and exit (does not start the server). By default, MCP client config is only shown on first run.</Table.Cell>
+      <Table.Cell>Print MCP client configuration and exit (does not start the server). This includes the HTTP credential. Keep the output private.</Table.Cell>
     </Table.Row>
     <Table.Row>
       <Table.Cell className="font-medium">`--stdio`</Table.Cell>
       <Table.Cell>—</Table.Cell>
-      <Table.Cell>Use stdio transport — the MCP client spawns `opentabs start --stdio` as a subprocess rather than connecting to a running server. The bridge connects to the existing HTTP server on the configured port. Useful for MCP clients that manage server lifecycle automatically.</Table.Cell>
+      <Table.Cell>Bridge MCP messages to the local server. Start a background server if needed.</Table.Cell>
     </Table.Row>
+    <Table.Row>
+      <Table.Cell className="font-medium">`--gateway`</Table.Cell>
+      <Table.Cell>—</Table.Cell>
+      <Table.Cell>Use with `--stdio` for two-tool discovery and dispatch.</Table.Cell>
+    </Table.Row>
+
   </Table.Body>
 </Table>
 
@@ -291,7 +326,7 @@ Performs the following checks:
 6. **Extension connection** — checks if the Chrome extension is connected via WebSocket
 7. **Extension installed** — verifies `~/.opentabs/extension/manifest.json` exists
 8. **Extension version** — compares installed extension version to CLI version
-9. **MCP client config** — checks Claude Code, Cursor, OpenCode, and Windsurf MCP configuration files for correct server entries
+9. **MCP client config** — checks for an OpenTabs entry in Codex, Claude Code, Cursor, VS Code project settings, OpenCode and Windsurf
 10. **Local plugins** — for each local plugin, checks that `dist/tools.json` and `dist/adapter.iife.js` exist
 11. **npm plugins** — verifies npm-discovered plugins reported by the server are loading correctly
 
@@ -300,7 +335,10 @@ Results are shown as a checklist with pass (✓), warning (!), and error (✗) i
 ```bash
 opentabs doctor
 opentabs doctor --port 3000
+opentabs doctor --json
 ```
+
+With `--json`, stdout contains a single report with `status`, `port`, `extensionConnected` and individual `checks`. A configured client still needs to reconnect before it sees new tools.
 
 ---
 

@@ -42,24 +42,29 @@ Works with any [MCP](https://modelcontextprotocol.io/) client. Don't want MCP? U
 
 ## Quick Start
 
-Requires [Node.js](https://nodejs.org/) 22.22+ and Chrome.
+**Paste this into a local AI agent with terminal access** or [choose your client and preview the full prompt](https://opentabs.dev/).
+
+```text
+Set up OpenTabs for my current MCP client. Check Node.js 22.22+ and Chrome.
+Install @opentabs-dev/cli globally with npm if missing. Check opentabs --help.
+Use opentabs setup for my client if available. Otherwise add a local stdio
+server named opentabs running opentabs start --stdio. Keep existing entries,
+secrets and permissions intact. Guide me through loading the Chrome extension.
+After reconnecting, check opentabs doctor and tools/list without opening tabs.
+```
+
+**Prefer the terminal?** Install the CLI and start the local server.
 
 ```bash
 npm install -g @opentabs-dev/cli
 opentabs start
 ```
 
-Load the extension from `~/.opentabs/extension` in `chrome://extensions/` (Developer mode → Load unpacked).
-
-```bash
-opentabs plugin install <plugin-name>
-```
-
-Full walkthrough: [Quick Start guide](https://opentabs.dev/docs/quick-start)
+In Chrome, open `chrome://extensions`, enable Developer mode, click **Load unpacked**, and select `~/.opentabs/extension`. Follow the [Quick Start](https://opentabs.dev/docs/quick-start) for client registration, the optional Agent Skill and your first plugin.
 
 ## What You Get
 
-- **100+ plugins, ~2,000 tools.** Slack, Discord, GitHub, Jira, Notion, Figma, AWS, Stripe, and [a lot more](plugins/). One command to install, works immediately.
+- **100+ plugins, ~2,000 tools.** Slack, Discord, GitHub, Jira, Notion, Figma, AWS, Stripe, and [a lot more](plugins/). Install a plugin, review its code and choose its permissions.
 
 - **Built-in browser tools.** Screenshots, clicking, typing, network capture — works on any tab, no plugin needed.
 
@@ -69,7 +74,7 @@ Full walkthrough: [Quick Start guide](https://opentabs.dev/docs/quick-start)
   <br>
   <img src="assets/demo-install-plugin.gif" alt="Demo: installing a Reddit plugin and immediately using it to create a post" />
   <br>
-  <sub>Install a plugin, use it immediately — no restart needed</sub>
+  <sub>Plugin installation and use in a running session</sub>
   <br><br>
 </p>
 

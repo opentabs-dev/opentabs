@@ -1,7 +1,7 @@
 ---
 title: MCP Server
 description: HTTP endpoints, WebSocket protocol, authentication, MCP capabilities, and client configuration for the OpenTabs server.
-lastUpdated: 2026-04-24
+lastUpdated: 2026-12-27
 ---
 
 Everything here describes the server that `opentabs start` runs on your machine. It's a single localhost HTTP process — port 9515 by default. AI clients connect to `/mcp`, the Chrome extension connects to `/ws`. No cloud, no relay, no accounts. Just a process running locally, bridging your AI agent and your browser.
@@ -49,7 +49,7 @@ OpenTabs supports four ways for AI agents to use its tools — each trading cont
 
 ### Full MCP
 
-The default. Your AI client connects to `/mcp` and receives every tool from enabled plugins plus built-in browser tools. This is what `opentabs start` prints config blocks for.
+The default. Your AI client connects to `/mcp` and receives every tool from enabled plugins plus built-in browser tools. Use `opentabs start --stdio` for the same tools over a local client connection.
 
 If you only enable a few plugins, the context cost is modest — 5 plugins with 20 tools each is ~100 tools. Disabled plugins (permission `off`) are still listed but marked as `[Disabled]` in descriptions.
 
@@ -60,7 +60,7 @@ Connect to `/mcp/gateway` instead of `/mcp`. The AI sees exactly 2 tools:
 - **`opentabs_list_tools`** — discover available tools, optionally filtered by plugin name
 - **`opentabs_call`** — invoke any tool by name with arguments
 
-The workflow: call `opentabs_list_tools` to see what's available, then `opentabs_call` to use a specific tool. Full capability, minimal context.
+Pass `{"view":"plugins"}` to `opentabs_list_tools` for group names and tool counts. Then pass `{"plugin":"slack"}` to see only that group’s tools and schemas. Use `browser` for browser and diagnostic tools or `platform` for plugin review. Omitting arguments returns the full catalog. Call `opentabs_call` with the exact tool name and its arguments.
 
 ```json
 {
@@ -117,7 +117,7 @@ For Claude Code, add to `~/.claude.json`:
 }
 ```
 
-The bridge connects to the HTTP server already running on the configured port (default 9515). The HTTP server must be running separately — `opentabs start --stdio` is a bridge, not a server.
+The bridge reuses the local HTTP server on the configured port (default 9515) or starts one in the background. Closing the client ends its session. Other clients can keep using the shared server until you run `opentabs stop`. Add `"--gateway"` to the args array for gateway mode.
 
 ---
 
@@ -778,6 +778,8 @@ Timeouts: 30 seconds by default, extended by progress reports (up to 5 minutes m
 ---
 
 ## MCP Client Configuration
+
+Use [opentabs setup](/docs/reference/cli#opentabs-setup) for local stdio connections. The HTTP examples below require a running server and the secret from `opentabs start --show-config`. Keep that value in private client settings.
 
 ### Claude Code
 
