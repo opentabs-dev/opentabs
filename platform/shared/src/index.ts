@@ -39,6 +39,7 @@ export {
   safeChmod,
   sanitizeEnv,
 } from './cross-platform.js';
+export { watchDirectory } from './watch-directory.js';
 
 // ---------------------------------------------------------------------------
 // Error utilities

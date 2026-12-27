@@ -7,8 +7,7 @@
 
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import type { FSWatcher } from 'node:fs';
-import { mkdirSync, readFileSync, rmSync, statSync, watch, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { access, readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
@@ -24,11 +23,13 @@ import {
   DEFAULT_PORT,
   getConfigDir,
   getConfigPath,
+  npmSpawnOpts,
   PRE_SCRIPT_FILENAME,
   parsePluginPackageJson,
   pluginNameFromPackage,
   TOOLS_FILENAME,
   toErrorMessage,
+  watchDirectory,
 } from '@opentabs-dev/shared';
 import type { Command } from 'commander';
 import type { Plugin as EsbuildPlugin } from 'esbuild';
@@ -1193,7 +1194,7 @@ const runBuild = async (projectDir: string): Promise<void> => {
     const tscResult = spawnSync('tsc', [], {
       cwd: projectDir,
       env: envWithBin,
-      shell: true,
+      ...npmSpawnOpts(),
     });
     if (tscResult.error) {
       if ((tscResult.error as NodeJS.ErrnoException).code === 'ENOENT') {
@@ -1436,31 +1437,19 @@ const handleBuild = async (options: { watch?: boolean }): Promise<void> => {
     }
   };
 
-  let watcher: FSWatcher;
-  try {
-    watcher = watch(distDir, { recursive: true }, (_event, filename) => {
-      // Only react to .js file changes (tsc output), skip adapter.iife.js
-      // and temporary wrapper files to avoid rebuild loops
-      if (
-        !filename?.endsWith('.js') ||
-        filename === ADAPTER_FILENAME ||
-        filename === PRE_SCRIPT_FILENAME ||
-        filename.startsWith('_adapter_entry_') ||
-        filename.startsWith('_pre_script_setup_')
-      )
-        return;
-      if (debounceTimer) clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => void rebuild(), DEBOUNCE_MS);
-    });
-  } catch {
-    console.error(pc.red(`Error: Could not watch ${distDir}. Ensure the dist/ directory exists.`));
-    process.exit(1);
-  }
-
-  watcher.on('error', err => {
-    console.error(pc.red(`Watch error: ${toErrorMessage(err)}`));
-    console.error(pc.yellow('Watcher stopped. Restart with: opentabs-plugin build --watch'));
-    process.exit(1);
+  const watcher = watchDirectory(distDir, { recursive: true }, filename => {
+    // Only react to .js file changes (tsc output), skip adapter.iife.js
+    // and temporary wrapper files to avoid rebuild loops
+    if (
+      !filename.endsWith('.js') ||
+      filename === ADAPTER_FILENAME ||
+      filename === PRE_SCRIPT_FILENAME ||
+      filename.startsWith('_adapter_entry_') ||
+      filename.startsWith('_pre_script_setup_')
+    )
+      return;
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => void rebuild(), DEBOUNCE_MS);
   });
 
   console.log('');

@@ -1,9 +1,9 @@
 /** Start the TypeScript watcher, MCP proxy and (in full mode) extension builders. */
 import { type ChildProcess, spawn } from 'node:child_process';
-import { watch } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
+import { setTimeout as delay } from 'node:timers/promises';
 import { stripVTControlCharacters } from 'node:util';
 import { DEV_RELOAD_PORT } from './dev-reload-constants';
 import { type DevReloadServer, startDevReloadServer } from './dev-reload-server';
@@ -29,7 +29,7 @@ const stop = (code: number): never => {
 process.on('SIGINT', () => stop(0));
 process.on('SIGTERM', () => stop(0));
 
-const run = (args: string[], prefix: string, onLine?: (line: string) => void): Promise<number> => {
+const run = (args: string[], prefix: string, onLine?: (line: string, child: ChildProcess) => void): Promise<number> => {
   const child = spawn(process.execPath, args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
   children.add(child);
   for (const stream of [child.stdout, child.stderr]) {
@@ -38,7 +38,7 @@ const run = (args: string[], prefix: string, onLine?: (line: string) => void): P
       const line = stripVTControlCharacters(raw).trim();
       if (!line) return;
       output.write(`${prefix} ${line}\n`);
-      onLine?.(line);
+      onLine?.(line, child);
     });
   }
   return new Promise(resolveExit => {
@@ -114,11 +114,12 @@ const schedule = (...targets: Target[]): void => {
   }, 100);
 };
 
-const watchExtension = (): void => {
+const watchExtension = async (): Promise<void> => {
+  const { watchDirectory } = await import('@opentabs-dev/shared');
   const { signal } = shutdown;
   // Only source changes trigger a rebuild. The bundlers own the JS and CSS in dist.
-  watch(join(extensionDir, 'src'), { recursive: true, signal }, (_, filename) => {
-    const name = filename?.replaceAll('\\', '/');
+  watchDirectory(join(extensionDir, 'src'), { recursive: true, signal }, filename => {
+    const name = filename.replaceAll('\\', '/');
     if (!name || /\.(test|stories)\.tsx?$/.test(name)) return;
     if (name.startsWith('side-panel/') || name === 'dev/reload-client.js') schedule('side-panel');
     else if (
@@ -130,17 +131,46 @@ const watchExtension = (): void => {
       schedule('extension');
     else schedule('extension', 'side-panel');
   });
-  watch(join(root, 'platform/shared/dist'), { recursive: true, signal }, (_, name) => {
-    if (name?.endsWith('.js')) schedule('extension', 'side-panel');
+  watchDirectory(join(root, 'platform/shared/dist'), { recursive: true, signal }, name => {
+    if (name.endsWith('.js')) schedule('extension', 'side-panel');
   });
-  watch(join(root, 'assets'), { signal }, (_, name) => {
+  watchDirectory(join(root, 'assets'), { signal }, name => {
     if (name === 'icon.svg') schedule('icons');
   });
-  watch(extensionDir, { signal }, (_, name) => {
+  watchDirectory(extensionDir, { signal }, name => {
     if (name === 'manifest.json') schedule('static');
   });
   for (const dir of ['side-panel', 'offscreen']) {
-    watch(join(extensionDir, dir), { recursive: true, signal }, () => schedule('static'));
+    watchDirectory(join(extensionDir, dir), { recursive: true, signal }, () => schedule('static'));
+  }
+};
+
+// TypeScript's native compiler can report a failed FSEvents stream after
+// announcing that it is watching. In that case use incremental one-shot builds.
+const pollTypeScript = async (args: string[], ready: () => void): Promise<void> => {
+  const { globSync } = await import('glob');
+  const projects = mcpOnly ? 'platform/{shared,mcp-server}' : 'platform/*';
+  const patterns = [
+    `${projects}/{src,scripts,.storybook}/**/*.{ts,tsx,json}`,
+    `${projects}/*.{ts,json}`,
+    '*.{ts,json}',
+    ...(mcpOnly ? [] : ['{scripts,e2e}/**/*.{ts,tsx,json}']),
+  ];
+  let previous: Map<string, number | undefined> | undefined;
+  while (!shutdown.signal.aborted) {
+    const files = globSync(patterns, { cwd: root, nodir: true, withFileTypes: true, stat: true });
+    const current = new Map(files.map(file => [file.fullpath(), file.mtimeMs]));
+    if (
+      !previous ||
+      current.size !== previous.size ||
+      files.some(file => previous?.get(file.fullpath()) !== file.mtimeMs)
+    ) {
+      previous = current;
+      const code = await run(args, tsc);
+      if (code !== 0) console.error(tsc, 'Build failed. Waiting for changes.');
+      ready();
+    }
+    await delay(1000);
   }
 };
 
@@ -148,23 +178,35 @@ const main = async (): Promise<void> => {
   // Refresh the hooks alongside compilation, using the installed executable.
   if (process.env.LEFTHOOK !== '0') void run(['node_modules/lefthook/bin/index.js', 'install'], dev);
   const projects = mcpOnly ? ['platform/mcp-server'] : [];
+  const args = ['node_modules/typescript/bin/tsc', '--build', ...projects, '--pretty', 'false', '--locale', 'en'];
   console.log(dev, 'Starting tsc --build --watch...');
   await new Promise<void>(resolveReady => {
-    void run(
-      ['node_modules/typescript/bin/tsc', '--build', ...projects, '--watch', '--pretty', 'false', '--locale', 'en'],
-      tsc,
-      line => {
-        if (line.includes('Watching for file changes')) resolveReady();
-      },
-    ).then(code => {
-      console.error(dev, 'TypeScript watcher exited', code);
-      stop(code || 1);
-    });
+    let failedWatch = false;
+    void run([...args, '--watch'], tsc, (line, child) => {
+      if (line.includes('Watching for file changes')) resolveReady();
+      if (line.includes('error starting FSEvents stream')) {
+        failedWatch = true;
+        child.kill();
+      }
+    })
+      .then(code => {
+        if (failedWatch) {
+          console.warn(dev, 'File events unavailable. Checking TypeScript sources once per second.');
+          return pollTypeScript(args, resolveReady);
+        }
+        console.error(dev, 'TypeScript watcher exited', code);
+        return stop(code || 1);
+      })
+      .catch((err: unknown) => {
+        console.error(dev, 'TypeScript monitoring failed', err);
+        stop(1);
+      });
   });
+
   console.log(dev, 'tsc initial compilation complete.');
 
   if (!mcpOnly) {
-    watchExtension();
+    await watchExtension();
     if (!(await buildExtension(new Set(['extension', 'side-panel', 'icons'])))) {
       throw new Error('Initial extension build failed');
     }

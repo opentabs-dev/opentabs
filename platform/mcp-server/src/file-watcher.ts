@@ -30,6 +30,7 @@ import {
   isOk,
   PRE_SCRIPT_FILENAME,
   TOOLS_FILENAME,
+  watchDirectory,
 } from '@opentabs-dev/shared';
 import { getConfigDir } from './config.js';
 import { extractToolsArray, loadPlugin, validateTools } from './loader.js';
@@ -425,6 +426,20 @@ const handlePendingPluginChange = async (
   callbacks.onPluginDiscovered(plugin.name);
 };
 
+const handleDistWatcherError = (
+  state: ServerState,
+  watcher: FSWatcher,
+  label: string,
+  callbacks: FileWatcherCallbacks,
+) => {
+  watcher.on('error', err => {
+    watcher.close();
+    if (!state.fileWatching.entries.some(entry => entry.watchers.includes(watcher))) return;
+    log.warn(`File watcher: Error on dist watcher for "${label}": ${err.message}`);
+    startMtimePolling(state, callbacks, MTIME_FAST_POLL_INTERVAL_MS);
+  });
+};
+
 /**
  * Set up file watching for a pending plugin directory (one that failed initial
  * discovery). Watches for tools.json and IIFE changes in dist/, and attempts
@@ -457,12 +472,7 @@ const watchPendingPlugin = (
         }, 200),
       );
     });
-    distWatcher.on('error', err => {
-      log.warn(
-        `File watcher: Error on dist watcher for "${pluginDir}": ${err instanceof Error ? err.message : String(err)}`,
-      );
-      distWatcher.close();
-    });
+    handleDistWatcherError(state, distWatcher, pluginDir, callbacks);
     watchers.push(distWatcher);
   } catch {
     // dist/ may not exist yet — will be watched once plugin is rebuilt
@@ -521,12 +531,7 @@ const watchPlugin = (
         );
       }
     });
-    distWatcher.on('error', err => {
-      log.warn(
-        `File watcher: Error on dist watcher for "${pluginName}": ${err instanceof Error ? err.message : String(err)}`,
-      );
-      distWatcher.close();
-    });
+    handleDistWatcherError(state, distWatcher, pluginName, callbacks);
     watchers.push(distWatcher);
   } catch (err) {
     log.warn(`File watcher: Could not watch dist dir at ${distDir}:`, err);
@@ -580,7 +585,7 @@ const startPluginDirWatching = (state: ServerState, resolvedDirs: string[], call
     let knownChildren = getChildDirNames(dir);
 
     try {
-      const watcher = watch(dir, (_eventType, _filename) => {
+      const watcher = watchDirectory(dir, { directoriesOnly: true }, () => {
         const key = `pluginDir:${dir}`;
         const existing = fw.timers.get(key);
         if (existing) clearTimeout(existing);
@@ -609,10 +614,7 @@ const startPluginDirWatching = (state: ServerState, resolvedDirs: string[], call
           }, PLUGIN_DIR_DEBOUNCE_MS),
         );
       });
-      watcher.on('error', err => {
-        log.warn(`Plugin dir watcher: Error on ${dir}: ${err instanceof Error ? err.message : String(err)}`);
-        watcher.close();
-      });
+
       fw.pluginDirWatchers.push(watcher);
       log.info(`Plugin dir watcher: Watching ${dir} for new plugin subdirectories`);
     } catch (err) {
@@ -669,7 +671,10 @@ const startConfigWatching = (state: ServerState, callbacks: FileWatcherCallbacks
         `File watcher: Error on config watcher for "config": ${err instanceof Error ? err.message : String(err)}`,
       );
       configWatcher.close();
-      fw.configWatcher = null;
+      if (fw.configWatcher === configWatcher && fw.generation === gen) {
+        fw.configWatcher = null;
+        startMtimePolling(state, callbacks, MTIME_FAST_POLL_INTERVAL_MS);
+      }
     });
     fw.configWatcher = configWatcher;
 
@@ -678,12 +683,6 @@ const startConfigWatching = (state: ServerState, callbacks: FileWatcherCallbacks
     log.warn(`Config watcher: Could not watch config dir at ${configDir}:`, err);
     log.info(`Config watcher: Watching ${configDir} via mtime polling fallback`);
 
-    // fs.watch() failed (e.g., EMFILE from inotify limits). Start or restart
-    // mtime polling at the fast interval so config.json changes are detected.
-    if (fw.mtimePollTimerId !== null) {
-      clearInterval(fw.mtimePollTimerId);
-      fw.mtimePollTimerId = null;
-    }
     startMtimePolling(state, callbacks, MTIME_FAST_POLL_INTERVAL_MS);
   }
 };
@@ -772,8 +771,7 @@ const startMtimePolling = (state: ServerState, callbacks: FileWatcherCallbacks, 
     const configMtime = getFileMtimeMs(configPath);
     if (
       configMtime !== null &&
-      state.fileWatching.configLastSeenMtime !== null &&
-      configMtime > state.fileWatching.configLastSeenMtime
+      (state.fileWatching.configLastSeenMtime === null || configMtime > state.fileWatching.configLastSeenMtime)
     ) {
       log.info(
         `Mtime poll: Detected change to ${configPath} (old=${state.fileWatching.configLastSeenMtime}, new=${configMtime}) — fs.watch may be stale`,

@@ -88,8 +88,8 @@ export interface FileWatchingState {
   mtimePollDetections: number;
   /** Timestamps (ms since epoch) of recent mtime poll detections — used for stale watcher warning */
   mtimePollDetectionTimestamps: number[];
-  /** FSWatchers for localPluginDirs parent directories — triggers rediscovery when children appear/disappear */
-  pluginDirWatchers: FSWatcher[];
+  /** Watcher handles for localPluginDirs parent directories — triggers rediscovery when children appear/disappear */
+  pluginDirWatchers: Array<Pick<FSWatcher, 'close'>>;
 }
 
 /** How a plugin was discovered: auto-discovered from global node_modules or explicitly listed in localPlugins */

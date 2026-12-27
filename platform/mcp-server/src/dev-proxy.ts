@@ -19,13 +19,12 @@
 import type { ChildProcess } from 'node:child_process';
 import { fork } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { watch } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer, request as httpRequest } from 'node:http';
 import { dirname, resolve } from 'node:path';
 import type { Duplex } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_HOST, DEFAULT_PORT, sanitizeEnv } from '@opentabs-dev/shared';
+import { DEFAULT_HOST, DEFAULT_PORT, sanitizeEnv, watchDirectory } from '@opentabs-dev/shared';
 import { WebSocket, WebSocketServer } from 'ws';
 import { SESSION_SWEEP_MS, SessionActivity } from './session-activity.js';
 
@@ -857,8 +856,8 @@ httpServer.listen(PROXY_PORT, '127.0.0.1', () => {
 // Debounce both directories together so a single compilation reloads once.
 const sharedDist = dirname(fileURLToPath(import.meta.resolve('@opentabs-dev/shared')));
 for (const directory of [DIST_DIR, sharedDist]) {
-  watch(directory, { recursive: true }, (_event, filename) => {
-    if (!filename?.endsWith('.js') || filename === 'dev-proxy.js') return;
+  watchDirectory(directory, { recursive: true }, filename => {
+    if (!filename.endsWith('.js') || filename === 'dev-proxy.js') return;
     if (debounceTimer !== null) clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => {
       debounceTimer = null;
