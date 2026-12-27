@@ -8,7 +8,7 @@ export const listGithubRepositories = defineTool({
   displayName: 'List GitHub Repositories',
   description: 'List GitHub repositories connected to the Meticulous organization via the GitHub App.',
   summary: 'List connected GitHub repos',
-  icon: 'github',
+  icon: 'git-branch',
   group: 'Integrations',
   input: z.object({}),
   output: z.object({ repositories: z.array(githubRepoSchema) }),
