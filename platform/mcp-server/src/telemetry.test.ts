@@ -56,7 +56,9 @@ const makeTestDir = (): string => {
 };
 
 beforeEach(() => {
-  vi.unstubAllEnvs();
+  vi.stubEnv('OPENTABS_TELEMETRY_DISABLED', undefined);
+  vi.stubEnv('DO_NOT_TRACK', undefined);
+  vi.stubEnv('OPENTABS_TELEMETRY_DEBUG', undefined);
   mockCapture.mockClear();
   mockIdentify.mockClear();
   mockShutdown.mockClear().mockResolvedValue(undefined);
@@ -64,6 +66,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
