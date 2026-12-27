@@ -22,8 +22,10 @@ import {
 } from '../config.js';
 import { parsePort, resolvePort } from '../parse-port.js';
 import { getCliVersion, getMcpServerVersion } from '../version-info.js';
+import { hasRegistration } from './onboard.js';
 
 interface DoctorOptions {
+  json?: boolean;
   port?: number;
 }
 
@@ -331,7 +333,14 @@ const defaultMcpClientLocations = (): McpClientLocation[] => {
   const cwd = process.cwd();
   const cwdIsProject = isCwdProjectDirectory();
   return [
-    { name: 'Claude Code', path: join(home, '.claude.json') },
+    { name: 'Codex', path: join(process.env.CODEX_HOME || join(home, '.codex'), 'config.toml') },
+    { name: 'Claude Code', path: join(process.env.CLAUDE_CONFIG_DIR || home, '.claude.json') },
+    ...(cwdIsProject
+      ? [
+          { name: 'Claude Code', path: join(cwd, '.mcp.json') },
+          { name: 'VS Code', path: join(cwd, '.vscode', 'mcp.json') },
+        ]
+      : []),
     { name: 'Cursor', path: join(home, '.cursor', 'mcp.json') },
     ...(cwdIsProject ? [{ name: 'Cursor', path: join(cwd, '.cursor', 'mcp.json') }] : []),
     { name: 'OpenCode', path: join(home, '.config', 'opencode', 'opencode.json') },
@@ -346,6 +355,10 @@ const checkMcpClientConfig = async (
   for (const client of clients) {
     if (!existsSync(client.path)) continue;
     try {
+      if (client.name === 'Codex' && client.path.endsWith('.toml')) {
+        if (await hasRegistration('codex')) return pass('MCP client config', 'Codex (opentabs)');
+        continue;
+      }
       const content = await readFile(client.path, 'utf-8');
       const parsed: unknown = JSON.parse(content);
       if (parsed !== null && typeof parsed === 'object') {
@@ -358,7 +371,12 @@ const checkMcpClientConfig = async (
         const hasMcpOpentabs =
           'mcp' in parsed && parsed.mcp !== null && typeof parsed.mcp === 'object' && 'opentabs' in parsed.mcp;
 
-        if (hasMcpServersOpentabs || hasMcpOpentabs) {
+        const hasServers =
+          'servers' in parsed &&
+          parsed.servers !== null &&
+          typeof parsed.servers === 'object' &&
+          'opentabs' in parsed.servers;
+        if (hasMcpServersOpentabs || hasMcpOpentabs || hasServers) {
           return pass('MCP client config', `${client.name} (${client.path})`);
         }
       }
@@ -600,6 +618,20 @@ const handleDoctor = async (options: DoctorOptions): Promise<void> => {
   // 12. npm plugin health (from server /health data)
   results.push(...checkNpmPlugins(healthData));
 
+  if (options.json) {
+    const fatal = results.some(r => r.fatal);
+    console.log(
+      JSON.stringify({
+        status: fatal ? 'error' : results.every(r => r.ok) ? 'ok' : 'warning',
+        port,
+        extensionConnected: healthData?.extensionConnected === true,
+        checks: results,
+      }),
+    );
+    if (fatal) process.exitCode = 1;
+    return;
+  }
+
   // Print results
   console.log(pc.bold('OpenTabs Doctor'));
   console.log('');
@@ -635,6 +667,7 @@ const registerDoctorCommand = (program: Command): void => {
   program
     .command('doctor')
     .description('Diagnose your OpenTabs setup')
+    .option('--json', 'Print structured diagnostics without authentication values')
     .option('--port <number>', 'MCP server port to check (default: 9515)', parsePort)
     .addHelpText(
       'after',

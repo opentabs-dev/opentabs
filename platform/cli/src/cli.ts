@@ -10,6 +10,7 @@ import {
   registerConfigCommand,
   registerDoctorCommand,
   registerLogsCommand,
+  registerOnboarding,
   registerPluginCommand,
   registerStartCommand,
   registerStatusCommand,
@@ -48,6 +49,7 @@ const program = new Command('opentabs')
     return handleStatus(command.optsWithGlobals());
   });
 
+registerOnboarding(program);
 registerStartCommand(program);
 registerStopCommand(program);
 registerStatusCommand(program);
