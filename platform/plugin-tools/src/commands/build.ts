@@ -999,6 +999,7 @@ if (typeof plugin.onNavigate === 'function') {
   try {
     await esbuild({
       entryPoints: [wrapperPath],
+      define: { __OPENTABS_PLUGIN_NAME__: name },
       outfile: join(outDir, ADAPTER_FILENAME),
       format: 'iife',
       platform: 'browser',

@@ -183,6 +183,17 @@ test.describe('Plugin settings — getConfig tool', () => {
       // Wait until the tool is callable
       await waitForToolResult(client, 'e2e-test__get_status', {}, { isError: false }, 15_000);
 
+      // Simulate another adapter changing the unscoped fields while both share the page.
+      await page.evaluate(() => {
+        const runtime = (globalThis as Record<string, unknown>).__openTabs as {
+          pluginConfig: unknown;
+          _pluginName: string;
+          pluginConfigs: Record<string, unknown>;
+        };
+        runtime._pluginName = 'other';
+        runtime.pluginConfigs.other = { testString: 'other' };
+        runtime.pluginConfig = runtime.pluginConfigs.other;
+      });
       // Call sdk_get_config to read the configured testString value
       const result = await client.callTool('e2e-test__sdk_get_config', {
         key: 'testString',
@@ -194,6 +205,25 @@ test.describe('Plugin settings — getConfig tool', () => {
       };
       expect(parsed.key).toBe('testString');
       expect(parsed.value).toBe('hello-from-settings');
+
+      // Updating or clearing settings must reach an already open tab with identical adapter code.
+      for (const value of ['updated', null]) {
+        writeTestConfig(configDir, {
+          localPlugins: [absPluginPath],
+          tools,
+          settings: value ? { 'e2e-test': { testString: value } } : {},
+        });
+        const current = client;
+        await expect
+          .poll(
+            async () => {
+              const reply = await current.callTool('e2e-test__sdk_get_config', { key: 'testString' });
+              return reply.isError ? undefined : (JSON.parse(reply.content) as { value: unknown }).value;
+            },
+            { timeout: 15000, intervals: [300, 500, 1000] },
+          )
+          .toBe(value);
+      }
 
       await page.close();
     } finally {

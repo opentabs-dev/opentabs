@@ -1,4 +1,4 @@
-import { toErrorMessage } from '@opentabs-dev/shared';
+import { matchesInstanceUrl, toErrorMessage } from '@opentabs-dev/shared';
 import { INJECTION_RETRY_DELAY_MS, isValidPluginName } from './constants.js';
 import { sendToServer } from './messaging.js';
 import { getAllPluginMeta } from './plugin-storage.js';
@@ -226,26 +226,28 @@ const injectReadinessRelay = async (tabId: number): Promise<void> => {
   }
 };
 
-/**
- * Inject resolved plugin settings into a tab's MAIN world.
- * Sets globalThis.__openTabs.pluginConfig so getConfig() works in
- * onActivate and tool handlers. Must run before the adapter IIFE.
- */
-const injectPluginConfig = async (tabId: number, settings: Record<string, unknown>): Promise<void> => {
-  try {
-    await chrome.scripting.executeScript({
-      target: { tabId },
-      world: 'MAIN',
-      func: (config: Record<string, unknown>) => {
-        const ot = ((globalThis as Record<string, unknown>).__openTabs ?? {}) as Record<string, unknown>;
-        (globalThis as Record<string, unknown>).__openTabs = ot;
-        ot.pluginConfig = config;
-      },
-      args: [settings],
-    });
-  } catch (err) {
-    console.warn(`[opentabs] injectPluginConfig failed for tab ${String(tabId)}:`, err);
-  }
+/** Install the page's per-adapter settings before module initialization. */
+const injectPluginConfig = async (
+  tabId: number,
+  pluginName: string,
+  settings: Record<string, unknown>,
+): Promise<void> => {
+  await chrome.scripting.executeScript({
+    target: { tabId },
+    world: 'MAIN',
+    func: (name: string, config: Record<string, unknown>) => {
+      const page = globalThis as Record<string, unknown>;
+      const runtime = (page.__openTabs ??= {}) as {
+        pluginConfigs?: Record<string, Record<string, unknown>>;
+        pluginConfig?: Record<string, unknown>;
+      };
+      const configs = (runtime.pluginConfigs ??= Object.create(null) as Record<string, Record<string, unknown>>);
+      configs[name] = config;
+      // An unscoped SDK can read settings only when a single adapter owns the page.
+      runtime.pluginConfig = Object.keys(configs).length === 1 ? config : undefined;
+    },
+    args: [pluginName, settings],
+  });
 };
 
 /**
@@ -261,19 +263,7 @@ const resolvePerTabSettings = (
 ): Record<string, unknown> => {
   if (!instanceMap || !tabUrl) return settings;
 
-  let matchedInstance: string | undefined;
-  try {
-    const tabHost = new URL(tabUrl).host;
-    for (const [name, pattern] of Object.entries(instanceMap)) {
-      const patternHost = pattern.replace('*://', '').replace('/*', '');
-      if (tabHost === patternHost) {
-        matchedInstance = name;
-        break;
-      }
-    }
-  } catch {
-    // Invalid tabUrl — fall through without instance resolution
-  }
+  const matchedInstance = Object.entries(instanceMap).find(([, pattern]) => matchesInstanceUrl(tabUrl, pattern))?.[0];
 
   const resolved: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(settings)) {
@@ -322,7 +312,7 @@ const injectAdapterFile = async (
   // For multi-instance plugins, resolve url-type fields to the single URL
   // matching this tab's instance so getConfig('instanceUrl') returns a string.
   const perTabSettings = resolvePerTabSettings(resolvedSettings ?? {}, instanceMap, tabUrl);
-  await injectPluginConfig(tabId, perTabSettings);
+  await injectPluginConfig(tabId, pluginName, perTabSettings);
 
   const adapterFile = adapterFilePath ?? `adapters/${pluginName}.js`;
   try {
@@ -637,7 +627,11 @@ const cleanupAdaptersInMatchingTabs = async (
           world: 'MAIN',
           func: (pName: string) => {
             const ot = (globalThis as Record<string, unknown>).__openTabs as
-              | { adapters?: Record<string, { teardown?: () => void }> }
+              | {
+                  adapters?: Record<string, { teardown?: () => void }>;
+                  pluginConfigs?: Record<string, Record<string, unknown>>;
+                  pluginConfig?: Record<string, unknown>;
+                }
               | undefined;
             const adapters = ot?.adapters;
             if (!adapters) return;
@@ -649,6 +643,11 @@ const cleanupAdaptersInMatchingTabs = async (
                 } catch (e) {
                   console.warn('[opentabs] teardown error:', e);
                 }
+              }
+              if (ot?.pluginConfigs) {
+                delete ot.pluginConfigs[pName];
+                const remaining = Object.values(ot.pluginConfigs);
+                ot.pluginConfig = remaining.length === 1 ? remaining[0] : undefined;
               }
               // Attempt deletion; if the property is non-configurable (locked
               // by hashAndFreeze), rebuild the adapters container without the
