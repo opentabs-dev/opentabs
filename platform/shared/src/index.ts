@@ -16,6 +16,12 @@ export {
 } from './generated/browser-tools-catalog.js';
 
 // ---------------------------------------------------------------------------
+// Instructions shared by local AI clients and the MCP server
+// ---------------------------------------------------------------------------
+
+export { GATEWAY_DISCOVERY, OPENTABS_GUIDANCE } from './agent-guidance.js';
+
+// ---------------------------------------------------------------------------
 // Chrome tab group colors — single source of truth
 // ---------------------------------------------------------------------------
 
