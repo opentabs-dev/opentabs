@@ -8,6 +8,7 @@
  */
 
 import type { FSWatcher } from 'node:fs';
+import type { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import type {
   ConfigSchema,
   ManifestTool,
@@ -20,6 +21,7 @@ import type {
 import { prefixedToolName } from '@opentabs-dev/shared';
 import { appendAuditEntryToDisk } from './audit-disk.js';
 import type { BrowserToolDefinition } from './browser-tools/definition.js';
+import type { SessionActivity } from './session-activity.js';
 
 /**
  * Overrides the mutating methods of an existing Map to throw TypeError, preventing
@@ -311,6 +313,10 @@ export interface ServerState {
   cachedBrowserTools: CachedBrowserTool[];
   /** Maps each MCP session server to its transport ID for accurate stale session sweeping */
   sessionTransportIds: WeakMap<object, string>;
+  /** Both MCP endpoints share the same idle sweep. */
+  sessionActivity: Map<WebStandardStreamableHTTPServerTransport, SessionActivity>;
+  /** One-time session IDs supplied by the dev proxy for worker replacement. */
+  restoringSessions: Set<string>;
   /** Async write mutex for config file — stored on state so it survives hot reload */
   configWriteMutex: Promise<void>;
   /** Per-plugin active dispatch count for concurrency limiting */
@@ -403,6 +409,8 @@ export const createState = (): ServerState => ({
   wsSecret: null,
   cachedBrowserTools: [],
   sessionTransportIds: new WeakMap(),
+  sessionActivity: new Map(),
+  restoringSessions: new Set(),
   configWriteMutex: Promise.resolve(),
   activeDispatches: new Map(),
   sweepTimerId: null,

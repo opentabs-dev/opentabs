@@ -596,3 +596,25 @@ test.describe
       }
     });
   });
+
+test('hot reload restores more sessions than the per-minute admission limit', async ({ mcpServer }) => {
+  const clients = Array.from({ length: 6 }, () => createMcpClient(mcpServer.port, mcpServer.secret));
+  const reload = async () => {
+    mcpServer.logs.length = 0;
+    mcpServer.triggerHotReload();
+    await waitForLog(mcpServer, 'Hot reload complete', 15000);
+  };
+  try {
+    for (const client of clients.slice(0, 5)) await client.initialize();
+    await reload();
+    const sixth = clients[5];
+    if (!sixth) throw new Error('Missing client');
+    await sixth.initialize();
+    const ids = clients.map(c => c.sessionId);
+    await reload();
+    for (const client of clients) expect((await client.listTools()).length).toBeGreaterThan(0);
+    expect(clients.map(c => c.sessionId)).toEqual(ids);
+  } finally {
+    await Promise.allSettled(clients.map(client => client.close()));
+  }
+});

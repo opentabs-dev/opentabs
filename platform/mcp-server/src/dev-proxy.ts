@@ -27,6 +27,7 @@ import type { Duplex } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_HOST, DEFAULT_PORT, sanitizeEnv } from '@opentabs-dev/shared';
 import { WebSocket, WebSocketServer } from 'ws';
+import { SESSION_SWEEP_MS, SessionActivity } from './session-activity.js';
 
 const WORKER_JS = resolve(import.meta.dirname, 'index.js');
 const DIST_DIR = resolve(import.meta.dirname);
@@ -59,6 +60,7 @@ let skipPermissionsOverride: boolean | null = null;
 
 /** Tracked state for each MCP client session that the proxy manages. */
 interface ProxySession {
+  activity: SessionActivity;
   /** Stable session ID exposed to the client (never changes). */
   proxySessionId: string;
   /** Current worker's session ID (changes on each worker restart). */
@@ -89,8 +91,12 @@ interface ProxySession {
 /** Map from proxy session ID → session state. */
 const sessions = new Map<string, ProxySession>();
 
-/** Reverse map from worker session ID → proxy session ID for fast lookup. */
-const workerToProxySession = new Map<string, string>();
+setInterval(() => {
+  const now = Date.now();
+  for (const session of sessions.values()) {
+    if (session.activity.expired(now)) cleanupSession(session.proxySessionId);
+  }
+}, SESSION_SWEEP_MS).unref();
 
 /** Drain all buffered requests now that the worker is ready. */
 const drainPending = (): void => {
@@ -103,22 +109,21 @@ const drainPending = (): void => {
  * new worker for each session, capturing the new worker session IDs.
  * Then reconnects SSE streams.
  */
-const reinitializeSessions = async (port: number): Promise<void> => {
+const reinitializeSessions = async (port: number, child: ChildProcess): Promise<void> => {
   const sessionsToReinit = [...sessions.values()];
   if (sessionsToReinit.length === 0) return;
 
   console.log(`[proxy] Re-initializing ${sessionsToReinit.length} MCP session(s) with new worker`);
 
   for (const session of sessionsToReinit) {
+    if (child !== worker) return;
     try {
-      // Remove old worker session mapping
-      workerToProxySession.delete(session.workerSessionId);
-
       // Send the original initialize request to the new worker
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
         Accept: 'application/json, text/event-stream',
       };
+      headers['mcp-session-id'] = session.workerSessionId;
       if (session.authHeader) {
         headers.Authorization = session.authHeader;
       }
@@ -130,6 +135,10 @@ const reinitializeSessions = async (port: number): Promise<void> => {
         signal: AbortSignal.timeout(READY_TIMEOUT_MS),
       });
 
+      if (child !== worker) {
+        await initRes.body?.cancel();
+        return;
+      }
       if (!initRes.ok) {
         const text = await initRes.text().catch(() => '');
         console.error(`[proxy] Failed to re-initialize session ${session.proxySessionId}: ${initRes.status} ${text}`);
@@ -146,7 +155,6 @@ const reinitializeSessions = async (port: number): Promise<void> => {
 
       // Update session mapping
       session.workerSessionId = newWorkerSessionId;
-      workerToProxySession.set(newWorkerSessionId, session.proxySessionId);
 
       // Consume the initialize response body
       await initRes.text().catch(() => {});
@@ -171,6 +179,7 @@ const reinitializeSessions = async (port: number): Promise<void> => {
         signal: AbortSignal.timeout(READY_TIMEOUT_MS),
       }).catch(() => {});
 
+      if (child !== worker) return;
       console.log(`[proxy] Session ${session.proxySessionId} re-initialized (worker session: ${newWorkerSessionId})`);
 
       // Prune dead client responses, then reconnect the single upstream SSE.
@@ -190,7 +199,7 @@ const reinitializeSessions = async (port: number): Promise<void> => {
         `[proxy] Error re-initializing session ${session.proxySessionId}:`,
         err instanceof Error ? err.message : err,
       );
-      cleanupSession(session.proxySessionId);
+      if (child === worker) cleanupSession(session.proxySessionId);
     }
   }
 };
@@ -199,7 +208,6 @@ const reinitializeSessions = async (port: number): Promise<void> => {
 const cleanupSession = (proxySessionId: string): void => {
   const session = sessions.get(proxySessionId);
   if (!session) return;
-  workerToProxySession.delete(session.workerSessionId);
   disconnectUpstreamSse(session);
   for (const res of session.sseStreams) {
     if (!res.destroyed && !res.writableEnded) {
@@ -228,6 +236,7 @@ const startWorker = (): void => {
   const envOverrides: Record<string, string> = {
     PORT: '0',
     OPENTABS_PROXY: '1',
+    OPENTABS_RESTORE_SESSIONS: Array.from(sessions.values(), session => session.workerSessionId).join(','),
   };
   if (skipPermissionsOverride !== null) {
     envOverrides.OPENTABS_DANGEROUSLY_SKIP_PERMISSIONS = skipPermissionsOverride ? '1' : '';
@@ -254,7 +263,7 @@ const startWorker = (): void => {
 
       if (isRestart) {
         // Keep requests queued until session IDs have been remapped.
-        void reinitializeSessions(port).then(ready);
+        void reinitializeSessions(port, child).then(ready);
       } else {
         ready();
       }
@@ -503,6 +512,7 @@ const handleMcpPost = async (req: IncomingMessage, res: ServerResponse, port: nu
       const proxySessionId = randomUUID();
 
       const session: ProxySession = {
+        activity: new SessionActivity(),
         proxySessionId,
         workerSessionId,
         initializeBody: body,
@@ -512,7 +522,6 @@ const handleMcpPost = async (req: IncomingMessage, res: ServerResponse, port: nu
         upstreamSse: null,
       };
       sessions.set(proxySessionId, session);
-      workerToProxySession.set(workerSessionId, proxySessionId);
 
       // Forward the response with the proxy session ID
       const resHeaders: Record<string, string> = {
@@ -536,6 +545,7 @@ const handleMcpPost = async (req: IncomingMessage, res: ServerResponse, port: nu
   if (clientSessionId) {
     const session = sessions.get(clientSessionId);
     if (session) {
+      res.once('close', session.activity.begin());
       // Rewrite the session ID header to the current worker session ID
       const forwardHeaders: Record<string, string | string[] | undefined> = {};
       for (const [key, value] of Object.entries(req.headers)) {
@@ -637,6 +647,7 @@ const handleMcpGet = (req: IncomingMessage, res: ServerResponse, port: number): 
 
   // Track this SSE stream for reconnection after worker restart
   session.sseStreams.add(res);
+  res.once('close', session.activity.begin());
 
   res.on('close', () => {
     session.sseStreams.delete(res);
@@ -645,10 +656,6 @@ const handleMcpGet = (req: IncomingMessage, res: ServerResponse, port: number): 
     if (session.sseStreams.size === 0) {
       disconnectUpstreamSse(session);
     }
-    // Do NOT clean up the session itself when SSE streams close. The MCP
-    // client (e.g., OpenCode) still holds the proxy session ID and can
-    // re-establish an SSE stream with a new GET /mcp. Sessions are cleaned
-    // up only via explicit DELETE /mcp or when the proxy restarts.
   });
 
   // Connect the upstream SSE stream if not already active. The MCP SDK

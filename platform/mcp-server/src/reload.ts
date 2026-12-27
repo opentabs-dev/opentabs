@@ -33,6 +33,7 @@ import { log } from './logger.js';
 import type { McpServerInstance } from './mcp-setup.js';
 import { notifyToolListChanged, rebuildCachedBrowserTools, registerMcpHandlers } from './mcp-setup.js';
 import { resolveLocalPath, scanLocalPluginDir } from './resolver.js';
+import { SESSION_SWEEP_MS } from './session-activity.js';
 import type { CachedBrowserTool, ServerState } from './state.js';
 import { isExtensionConnected } from './state.js';
 import { version } from './version.js';
@@ -440,7 +441,7 @@ const restartSweepTimer = (
   }
   state.sweepTimerId = setInterval(() => {
     sweepStaleSessions(state, transports, sessionServers);
-  }, 60_000);
+  }, SESSION_SWEEP_MS);
 };
 
 /**
