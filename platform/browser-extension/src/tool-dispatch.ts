@@ -418,6 +418,7 @@ const handleToolDispatch = async (params: Record<string, unknown>, id: string | 
       pluginName,
       plugin,
       tabId: targetTabId,
+      instancePattern: typeof params.instancePattern === 'string' ? params.instancePattern : undefined,
       operationName: 'tool execution',
       executeOnTab,
     });

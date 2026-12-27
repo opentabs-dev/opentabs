@@ -1071,8 +1071,9 @@ const createHandleWsClose =
       );
 
       // Remove browser tab ownership entries for the disconnected connection
-      for (const [tabId, connId] of state.browserTabOwnership) {
-        if (connId === closedConn.connectionId) {
+      for (const [tabId, owners] of state.browserTabOwnership) {
+        owners.delete(closedConn.connectionId);
+        if (owners.size === 0) {
           state.browserTabOwnership.delete(tabId);
         }
       }

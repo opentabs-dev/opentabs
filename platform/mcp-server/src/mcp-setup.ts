@@ -93,6 +93,14 @@ const rebuildCachedBrowserTools = (state: ServerState): void => {
   state.cachedBrowserTools = state.browserTools.map((bt): CachedBrowserTool => {
     const schema = z.toJSONSchema(bt.input) as Record<string, unknown>;
     delete schema.$schema;
+    const properties = schema.properties as Record<string, unknown> | undefined;
+    if (properties && Object.hasOwn(properties, 'tabId')) {
+      properties.browserConnectionId = {
+        type: 'string',
+        minLength: 1,
+        description: 'Target a specific browser profile using connectionId from browser_list_tabs.',
+      };
+    }
     return {
       name: bt.name,
       description: bt.description,
@@ -269,7 +277,7 @@ Unreviewed plugins return an error with instructions. The flow: (1) ask the user
 
 ## Multi-Tab Targeting
 
-Multiple tabs may match a plugin. Use plugin_list_tabs to discover tabs and IDs. Pass tabId to target a specific tab; without it, the platform auto-selects the best-ranked tab.
+Multiple tabs may match a plugin. Use plugin_list_tabs to discover tabs and IDs. Pass tabId for a specific tab and browserConnectionId for its profile. Supply instance for plugins with multiple configured instances.
 
 ## Permission States
 
@@ -364,6 +372,12 @@ export const getAllToolsList = (
           return !(field && typeof field === 'object' && Object.hasOwn(field, 'default'));
         });
       }
+      properties.browserConnectionId = {
+        type: 'string',
+        minLength: 1,
+        description:
+          'Target a browser profile using the connectionId from plugin_list_tabs. Required when multiple profiles match the target.',
+      };
       properties.tabId = {
         type: 'integer',
         minimum: 1,

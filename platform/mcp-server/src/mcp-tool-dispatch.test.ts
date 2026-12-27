@@ -9,7 +9,6 @@ import {
   sendInvocationEnd,
   sendInvocationStart,
 } from './extension-protocol.js';
-import { log } from './logger.js';
 import type { DispatchCallbacks, RequestHandlerExtra } from './mcp-tool-dispatch.js';
 import {
   formatStructuredError,
@@ -337,10 +336,8 @@ describe('handleBrowserToolCall', () => {
     expect(result.isError).toBe(true);
     expect(result.content[0]?.text).toContain('currently disabled');
     expect(result.content[0]?.text).toContain('In the OpenTabs side panel: toggle the tool on');
-    expect(result.content[0]?.text).toContain('opentabs config set plugin-permission.browser-tool auto');
-    expect(result.content[0]?.text).toContain(
-      'opentabs config set tool-permission.browser-tool.browser_test_tool auto',
-    );
+    expect(result.content[0]?.text).toContain('opentabs config set plugin-permission.browser auto');
+    expect(result.content[0]?.text).toContain('opentabs config set tool-permission.browser.browser_test_tool auto');
   });
 
   test('permission auto executes immediately', async () => {
@@ -618,6 +615,24 @@ describe('handlePluginToolCall', () => {
     expect(text).toContain('plugin_inspect');
     expect(text).toContain('plugin_mark_reviewed');
     expect(text).toContain('OpenTabs side panel');
+  });
+
+  test('a reviewed but disabled plugin does not ask for another review', async () => {
+    vi.mocked(getToolPermission).mockReturnValue('off');
+    const state = createStateWithPlugins([createTestPlugin({ name: 'demo', version: '1.2.3' })]);
+    state.pluginPermissions.demo = { permission: 'off', reviewedVersion: '1.2.3' };
+    const result = await handlePluginToolCall(
+      state,
+      'demo__list',
+      {},
+      'demo',
+      'list',
+      createMockLookup(),
+      createMockExtra(),
+      createMockCallbacks(),
+    );
+    expect(result.content[0]?.text).toContain('disabled');
+    expect(result.content[0]?.text).not.toContain('plugin_inspect');
   });
 
   test('permission off for version-updated plugin returns re-review instructions', async () => {
@@ -2208,116 +2223,75 @@ describe('handlePluginToolCall — instance parameter', () => {
     expect(result.content[0]?.text).toContain('staging');
   });
 
-  test('tabId takes precedence over instance', async () => {
+  test('requires consistent instance, profile and tab selectors', async () => {
+    const state = createStateWithPlugins([
+      createTestPlugin({
+        name: 'testplugin',
+        instanceMap: { stage: '*://stage.example.org/*', prod: '*://prod.example.org/*' },
+      }),
+    ]);
+    const conn = state.extensionConnections.get('test-conn');
+    if (!conn) throw new Error('Missing mock connection');
+    conn.tabMapping.set('testplugin', {
+      state: 'ready',
+      tabs: [{ tabId: 42, url: 'https://stage.example.org', ready: true, title: 'stage' }],
+    });
+    state.extensionConnections.set('second', { ...conn, connectionId: 'second' });
     vi.mocked(getToolPermission).mockReturnValue('auto');
     vi.mocked(dispatchToExtension).mockResolvedValue({ output: {} });
-
-    const pluginMap = new Map([
-      [
+    const call = (args: Record<string, unknown>) =>
+      handlePluginToolCall(
+        state,
+        'testplugin__test_action',
+        args,
         'testplugin',
-        {
-          name: 'testplugin',
-          version: '1.0.0',
-          instanceMap: {
-            production: '*://prod.example.com/*',
-            staging: '*://staging.example.com/*',
-          },
-        },
-      ],
-    ]) as unknown as ReadonlyMap<string, RegisteredPlugin>;
-    const state = createMockState({
-      registry: { plugins: pluginMap, toolLookup: new Map(), failures: [] },
+        'test_action',
+        createMockLookup(),
+        createMockExtra(),
+        createMockCallbacks(),
+      );
+    for (const invalid of [
+      {},
+      { instance: 'stage' },
+      { instance: 'stage', tabId: 42 },
+      { instance: 'prod', tabId: 42, browserConnectionId: 'second' },
+      { instance: 'stage', browserConnectionId: 'missing' },
+    ]) {
+      expect((await call(invalid)).isError).toBe(true);
+    }
+    expect(dispatchToExtension).not.toHaveBeenCalled();
+    expect(
+      (await call({ instance: 'stage', browserConnectionId: 'second', tabId: 42, connectionId: 'db' })).isError,
+    ).toBeUndefined();
+    expect(vi.mocked(dispatchToExtension).mock.calls[0]?.[2]).toMatchObject({
+      connectionId: 'second',
+      tabId: 42,
+      input: { connectionId: 'db' },
     });
-
-    const connection = state.extensionConnections.get('test-conn');
-    if (!connection) throw new Error('Missing mock connection');
-    connection.tabMapping = new Map([
-      [
-        'testplugin',
-        {
-          state: 'ready' as const,
-          tabs: [
-            { tabId: 101, url: 'https://prod.example.com/app', title: 'Prod', ready: true },
-            { tabId: 202, url: 'https://staging.example.com/app', title: 'Staging', ready: true },
-          ],
-        },
-      ],
-    ]);
-
-    const lookup = createMockLookup();
-    const extra = createMockExtra();
-    const callbacks = createMockCallbacks();
-    const warnSpy = vi.spyOn(log, 'warn').mockImplementation(() => {});
-
-    // Provide both tabId=999 and instance='staging' — tabId should win
-    await handlePluginToolCall(
-      state,
-      'testplugin_test_action',
-      { tabId: 999, instance: 'staging' },
-      'testplugin',
-      'test_action',
-      lookup,
-      extra,
-      callbacks,
-    );
-
-    // Dispatch should use the provided tabId (999), not the staging tab (202)
-    expect(dispatchToExtension).toHaveBeenCalledWith(
-      state,
-      'tool.dispatch',
-      expect.objectContaining({
-        tabId: 999,
-      }) as Record<string, unknown>,
-      expect.any(Object) as Record<string, unknown>,
-    );
-
-    // A warning should be logged about the conflict
-    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('Both tabId (999) and instance ("staging")'));
-
-    warnSpy.mockRestore();
   });
 
-  test('no instance on multi-instance plugin uses auto-select (no tabId override)', async () => {
-    vi.mocked(getToolPermission).mockReturnValue('auto');
-    vi.mocked(dispatchToExtension).mockResolvedValue({ output: {} });
-
-    const pluginMap = new Map([
-      [
-        'testplugin',
-        {
-          name: 'testplugin',
-          version: '1.0.0',
-          instanceMap: {
-            production: '*://prod.example.com/*',
-            staging: '*://staging.example.com/*',
-          },
-        },
-      ],
-    ]) as unknown as ReadonlyMap<string, RegisteredPlugin>;
-    const state = createMockState({
-      registry: { plugins: pluginMap, toolLookup: new Map(), failures: [] },
+  test('rejects a numeric tab shared by two profiles unless disambiguated', async () => {
+    const state = createMockState();
+    const conn = state.extensionConnections.get('test-conn');
+    if (!conn) throw new Error('Missing mock connection');
+    conn.tabMapping.set('testplugin', {
+      state: 'ready',
+      tabs: [{ tabId: 1, url: 'https://a.example.org', ready: true, title: 'test' }],
     });
-
-    const lookup = createMockLookup();
-    const extra = createMockExtra();
-    const callbacks = createMockCallbacks();
-
-    // No instance parameter provided — auto-select should work as before
-    await handlePluginToolCall(
+    state.extensionConnections.set('second', { ...conn, connectionId: 'second' });
+    vi.mocked(getToolPermission).mockReturnValue('auto');
+    const result = await handlePluginToolCall(
       state,
-      'testplugin_test_action',
-      {},
+      'testplugin__test_action',
+      { tabId: 1 },
       'testplugin',
       'test_action',
-      lookup,
-      extra,
-      callbacks,
+      createMockLookup(),
+      createMockExtra(),
+      createMockCallbacks(),
     );
-
-    // Dispatch should NOT have a tabId (auto-select)
-    const dispatchCall = vi.mocked(dispatchToExtension).mock.calls[0];
-    const dispatchParams = dispatchCall?.[2] as Record<string, unknown>;
-    expect(dispatchParams).not.toHaveProperty('tabId');
+    expect(result.content[0]?.text).toContain('browserConnectionId');
+    expect(dispatchToExtension).not.toHaveBeenCalled();
   });
 
   test('instance prefers ready tabs over non-ready tabs', async () => {

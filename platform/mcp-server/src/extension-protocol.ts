@@ -19,6 +19,7 @@ import {
   writeExecFile,
   writePreScriptFile,
 } from './adapter-files.js';
+import { browserProfile } from './browser-tools/definition.js';
 import type { McpCallbacks } from './extension-handlers.js';
 import {
   buildConfigStatePayload,
@@ -174,29 +175,23 @@ interface DispatchOptions {
 /**
  * Resolve which connection should handle a dispatch based on the params.
  * For params with a numeric tabId, finds the connection that owns that tab.
- * Falls back to any available connection when tabId is absent or not found
- * (the extension may have just opened the tab and not yet reported it via tab.syncAll).
+ * With multiple profiles a tab ID must have a unique owner.
  */
 const resolveConnection = (
   state: ServerState,
   params: Record<string, unknown>,
   pluginName?: string,
 ): ExtensionConnection | undefined => {
-  if (state.extensionConnections.size === 0) return undefined;
-  if (state.extensionConnections.size === 1) {
-    return state.extensionConnections.values().next().value as ExtensionConnection;
-  }
-  // Explicit connection targeting takes priority
-  const connectionId = typeof params.connectionId === 'string' ? params.connectionId : undefined;
-  if (connectionId !== undefined) {
-    const conn = state.extensionConnections.get(connectionId);
-    if (conn) return conn;
-  }
+  const selected = typeof params.connectionId === 'string' ? params.connectionId : browserProfile.getStore();
+  if (selected !== undefined) return state.extensionConnections.get(selected);
+  if (state.extensionConnections.size <= 1) return getAnyConnection(state);
   // Tab-based routing
   const tabId = typeof params.tabId === 'number' ? params.tabId : undefined;
   if (tabId !== undefined) {
     const conn = getConnectionForTab(state, tabId);
-    if (conn) return conn;
+    if (!conn)
+      throw new Error(`No known profile owns tab ${tabId}. Use browser_list_tabs and pass browserConnectionId.`);
+    return conn;
   }
   // Plugin-aware routing: prefer a connection with a ready tab for the target plugin
   if (pluginName !== undefined) {
@@ -294,8 +289,7 @@ const dispatchToAllConnections = async (
  * plugin tool dispatches (tool.dispatch).
  *
  * Routes to the connection that owns the target tab (if tabId is in params),
- * falling back to any available connection when the tab isn't found or no
- * tabId is specified.
+ * using profile-aware selection for untargeted plugin calls.
  */
 const dispatchToExtension = (
   state: ServerState,
@@ -306,9 +300,20 @@ const dispatchToExtension = (
   // Backward-compatible: options can be a string (label) for existing callers
   const opts: DispatchOptions = typeof options === 'string' ? { label: options } : (options ?? {});
 
-  const conn = resolveConnection(state, params, opts.pluginName);
+  let conn: ExtensionConnection | undefined;
+  try {
+    conn = resolveConnection(state, params, opts.pluginName);
+  } catch (error) {
+    return Promise.reject(error);
+  }
   if (!conn) {
-    return Promise.reject(new Error('Extension not connected'));
+    return Promise.reject(
+      new Error(
+        state.extensionConnections.size
+          ? 'Unknown browser connection. Use browser_list_tabs to select a profile.'
+          : 'Extension not connected',
+      ),
+    );
   }
 
   const id = getNextRequestId();

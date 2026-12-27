@@ -8,8 +8,9 @@
 
 import { readFile } from 'node:fs/promises';
 import type { PluginPermissionConfig, ToolPermission } from '@opentabs-dev/shared';
-import { toErrorMessage } from '@opentabs-dev/shared';
+import { matchesInstanceUrl, toErrorMessage } from '@opentabs-dev/shared';
 import type { ZodError } from 'zod';
+import { browserProfile } from './browser-tools/definition.js';
 import { savePluginPermissions } from './config.js';
 import { buildConfigStatePayload, sendToExtension } from './extension-handlers.js';
 import {
@@ -34,49 +35,54 @@ import { getSessionId, trackEvent, trackPluginToolUsage } from './telemetry.js';
 /** Maximum concurrent tool dispatches per plugin to prevent tab performance degradation */
 const MAX_CONCURRENT_DISPATCHES_PER_PLUGIN = 25;
 
-/**
- * Extract the host (hostname:port when non-standard) from a Chrome match pattern
- * (e.g., `*://localhost:3000/*` → `localhost:3000`, `*://example.com/*` → `example.com`,
- * `https://example.com/*` → `example.com`).
- * Returns undefined if the pattern doesn't match or has a wildcard host.
- */
-const hostnameFromPattern = (pattern: string): string | undefined => {
-  const match = pattern.match(/^(?:\*|https?|wss?):\/\/([^*/]+)\//);
-  if (!match) return undefined;
-  const host = match[1];
-  if (!host || host.startsWith('*')) return undefined;
-  return host;
-};
+interface PluginTarget {
+  connectionId?: string;
+  tabId?: number;
+  instancePattern?: string;
+}
 
-/** Normalize localhost variants (localhost, 127.0.0.1, [::1]) to a canonical form. */
-const normalizeHost = (host: string): string => {
-  const colonIdx = host.lastIndexOf(':');
-  const hasPort = colonIdx > 0 && !host.endsWith(']');
-  const hostname = hasPort ? host.slice(0, colonIdx) : host;
-  const port = hasPort ? host.slice(colonIdx + 1) : undefined;
-  const norm = hostname === '127.0.0.1' || hostname === '[::1]' ? 'localhost' : hostname;
-  return port ? `${norm}:${port}` : norm;
-};
-
-/** A tab ID is scoped to its browser connection. Prefer a ready tab on the requested instance. */
-const findTabForInstance = (
+/** Resolve supplied selectors together so that a stale or conflicting target cannot silently fall back. */
+const resolvePluginTarget = (
   state: ServerState,
   pluginName: string,
-  pattern: string,
-): { tabId: number; connectionId: string } | undefined => {
-  const patternHost = hostnameFromPattern(pattern);
-  if (!patternHost) return undefined;
-  const host = normalizeHost(patternHost);
-  let fallback: { tabId: number; connectionId: string } | undefined;
-  for (const conn of state.extensionConnections.values()) {
-    for (const tab of conn.tabMapping.get(pluginName)?.tabs ?? []) {
-      if (!URL.canParse(tab.url) || normalizeHost(new URL(tab.url).host) !== host) continue;
-      const target = { tabId: tab.tabId, connectionId: conn.connectionId };
-      if (tab.ready) return target;
-      fallback ??= target;
-    }
+  tabId: number | undefined,
+  instance: string | undefined,
+  connectionId: string | undefined,
+): PluginTarget | string => {
+  if (connectionId && !state.extensionConnections.has(connectionId)) {
+    return 'Unknown browserConnectionId. Use plugin_list_tabs to select an active profile.';
   }
-  return fallback;
+  const instances = state.registry.plugins.get(pluginName)?.instanceMap ?? {};
+  const names = Object.keys(instances);
+  if (!instance && names.length > 1)
+    return `Missing instance for plugin "${pluginName}". Valid instances: ${names.join(', ')}`;
+  const pattern = instance && Object.hasOwn(instances, instance) ? instances[instance] : undefined;
+  if (instance && !pattern)
+    return `Unknown instance "${instance}" for plugin "${pluginName}". Valid instances: ${names.join(', ')}`;
+  if (pattern && Object.values(instances).filter(value => value === pattern).length > 1) {
+    return 'Several instances share this host and port. Configure distinct instance hosts before dispatch.';
+  }
+
+  if (!pattern && (tabId === undefined || connectionId || state.extensionConnections.size === 1)) {
+    return { ...(tabId !== undefined && { tabId }), ...(connectionId && { connectionId }) };
+  }
+
+  let candidate: PluginTarget | undefined;
+  for (const conn of state.extensionConnections.values()) {
+    if (connectionId && conn.connectionId !== connectionId) continue;
+    const tabs = conn.tabMapping.get(pluginName)?.tabs ?? [];
+    const matching = tabs.filter(
+      t => (tabId === undefined || t.tabId === tabId) && (!pattern || matchesInstanceUrl(t.url, pattern)),
+    );
+    const best = matching.find(t => t.ready) ?? matching[0];
+    if (!best) continue;
+    if (candidate) return 'Multiple profiles match the target. Pass browserConnectionId from plugin_list_tabs.';
+    candidate = { tabId: best.tabId, connectionId: conn.connectionId, ...(pattern && { instancePattern: pattern }) };
+  }
+  if (candidate) return candidate;
+  if (tabId !== undefined)
+    return `Tab ${tabId} does not match the requested plugin, instance or browser profile. Use plugin_list_tabs to select a target.`;
+  return `No open tab found for instance "${instance}" (pattern: ${pattern}). Open the ${instance} instance in your browser.`;
 };
 
 /** Keys that could trigger prototype pollution in JSON deserialization */
@@ -263,7 +269,7 @@ const handleBrowserToolCall = async (
       content: [
         {
           type: 'text' as const,
-          text: `Tool "${toolName}" is currently disabled.\n\nTo enable it:\n- In the OpenTabs side panel: toggle the tool on\n- Via CLI: opentabs config set plugin-permission.browser-tool auto (enables all browser tools)\n- Via CLI: opentabs config set tool-permission.browser-tool.${toolName} auto (enables this tool only)`,
+          text: `Tool "${toolName}" is currently disabled.\n\nTo enable it:\n- In the OpenTabs side panel: toggle the tool on\n- Via CLI: opentabs config set plugin-permission.browser auto (enables all browser tools)\n- Via CLI: opentabs config set tool-permission.browser.${toolName} auto (enables this tool only)`,
         },
       ],
       isError: true,
@@ -290,7 +296,15 @@ const handleBrowserToolCall = async (
   let btSuccess = true;
   let btErrorInfo: AuditEntry['error'] | undefined;
   try {
-    const result = await cachedBt.tool.handler(parseResult.data, state);
+    const profile = args.browserConnectionId;
+    if (profile !== undefined && args.connectionId !== undefined && args.connectionId !== profile) {
+      throw new Error('Conflicting browser profile selectors.');
+    }
+    const run = () => cachedBt.tool.handler(parseResult.data, state);
+    if (profile !== undefined && (typeof profile !== 'string' || !state.extensionConnections.has(profile))) {
+      throw new Error('Unknown browserConnectionId. Use browser_list_tabs to select an active profile.');
+    }
+    const result = profile === undefined ? await run() : await browserProfile.run(profile, run);
     const cleaned = sanitizeOutput(result);
     return {
       content: [{ type: 'text' as const, text: serializeToolOutput(cleaned) }],
@@ -342,6 +356,14 @@ const handlePluginToolCall = async (
     const permConfig = state.pluginPermissions[pluginName];
     const reviewedVersion = permConfig?.reviewedVersion;
 
+    if (reviewedVersion === pluginVersion) {
+      return {
+        content: [
+          { type: 'text', text: `Tool "${toolName}" is currently disabled. Enable it in the OpenTabs side panel.` },
+        ],
+        isError: true,
+      };
+    }
     let statusLine: string;
     if (reviewedVersion && reviewedVersion !== pluginVersion) {
       statusLine = `Plugin "${pluginName}" has been updated from v${reviewedVersion} to v${pluginVersion} and needs re-review.`;
@@ -369,7 +391,7 @@ const handlePluginToolCall = async (
   // own schema doesn't know about these, so they must be stripped before Ajv runs
   // (otherwise plugins with additionalProperties: false would reject them).
   // Use destructuring instead of delete to avoid mutating the caller's object.
-  const { tabId: rawTabId, instance: rawInstance, ...pluginArgs } = args;
+  const { tabId: rawTabId, instance: rawInstance, browserConnectionId, ...pluginArgs } = args;
   const tabId = typeof rawTabId === 'number' && Number.isInteger(rawTabId) && rawTabId > 0 ? rawTabId : undefined;
   if (rawTabId !== undefined && tabId === undefined) {
     return { content: [{ type: 'text', text: 'Invalid tabId: expected a positive integer.' }], isError: true };
@@ -377,7 +399,12 @@ const handlePluginToolCall = async (
   if (rawInstance !== undefined && (typeof rawInstance !== 'string' || !rawInstance.trim())) {
     return { content: [{ type: 'text', text: 'Invalid instance: expected a non-empty string.' }], isError: true };
   }
-  const instance = rawInstance;
+  if (browserConnectionId !== undefined && (typeof browserConnectionId !== 'string' || !browserConnectionId.trim())) {
+    return {
+      content: [{ type: 'text', text: 'Invalid browserConnectionId: expected a non-empty string.' }],
+      isError: true,
+    };
+  }
 
   // Validate args against the tool's JSON Schema before dispatching.
   // The validator is pre-compiled at discovery time for performance.
@@ -466,44 +493,10 @@ const handlePluginToolCall = async (
       };
     }
 
-    // Resolve instance name to a specific tab ID. When both are provided,
-    // tabId takes precedence (more specific).
-    let target = tabId === undefined ? {} : { tabId };
-    if (instance !== undefined && tabId !== undefined) {
-      log.warn(
-        `Both tabId (${tabId}) and instance ("${instance}") provided for tool "${toolName}" — using tabId, ignoring instance`,
-      );
-    } else if (instance !== undefined) {
-      const plugin = state.registry.plugins.get(pluginName);
-      const patterns = plugin?.instanceMap;
-      const pattern = patterns && Object.hasOwn(patterns, instance) ? patterns[instance] : undefined;
-      if (!pattern) {
-        success = false;
-        const validInstances = Object.keys(plugin?.instanceMap ?? {}).join(', ');
-        return {
-          content: [
-            {
-              type: 'text' as const,
-              text: `Unknown instance "${instance}" for plugin "${pluginName}". Valid instances: ${validInstances}`,
-            },
-          ],
-          isError: true,
-        };
-      }
-      const matchedTab = findTabForInstance(state, pluginName, pattern);
-      if (matchedTab === undefined) {
-        success = false;
-        return {
-          content: [
-            {
-              type: 'text' as const,
-              text: `No open tab found for instance "${instance}" (pattern: ${pattern}). Open the ${instance} instance in your browser.`,
-            },
-          ],
-          isError: true,
-        };
-      }
-      target = matchedTab;
+    const target = resolvePluginTarget(state, pluginName, tabId, rawInstance, browserConnectionId);
+    if (typeof target === 'string') {
+      success = false;
+      return { content: [{ type: 'text', text: target }], isError: true };
     }
 
     log.debug('tool.call: dispatching', `${pluginName}/${toolBaseName}`);

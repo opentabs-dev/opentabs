@@ -3719,72 +3719,25 @@ describe('multi-connection — resolveConnection with connectionId', () => {
     return promise;
   });
 
-  test('unknown connectionId falls back to tabId routing', () => {
+  test.each([1, 2])('rejects stale connection IDs with %i connected profiles', async count => {
     const state = createState();
-    const { conn: connA, ws: wsA } = createMockConnection('conn-a');
-    const { conn: connB, ws: wsB } = createMockConnection('conn-b');
-    connB.tabMapping.set('slack', {
-      state: 'ready',
-      tabs: [{ tabId: 20, url: 'https://app.slack.com', title: 'Slack', ready: true }],
-    });
-    state.extensionConnections.set('conn-a', connA);
-    state.extensionConnections.set('conn-b', connB);
-
-    const promise = dispatchToExtension(state, 'tool.dispatch', {
-      plugin: 'slack',
-      connectionId: 'nonexistent',
-      tabId: 20,
-    });
-
-    // connectionId not found → falls through to tabId → connB
-    expect(wsB.sent).toHaveLength(1);
-    expect(wsA.sent).toHaveLength(0);
-
-    const pending = [...state.pendingDispatches.values()][0];
-    pending?.resolve('ok');
-    if (pending) clearTimeout(pending.timerId);
-    return promise;
+    const connections = Array.from({ length: count }, (_, i) => createMockConnection(`conn-${i}`));
+    for (const { conn } of connections) state.extensionConnections.set(conn.connectionId, conn);
+    for (const args of [{}, { tabId: 20 }])
+      await expect(dispatchToExtension(state, 'tool.dispatch', { ...args, connectionId: 'missing' })).rejects.toThrow(
+        'Unknown browser connection',
+      );
+    for (const { ws } of connections) expect(ws.sent).toHaveLength(0);
   });
 
-  test('unknown connectionId and no tabId falls back to getAnyConnection', () => {
+  test('a tab id owned by two profiles requires explicit routing', async () => {
     const state = createState();
-    const { conn: connA, ws: wsA } = createMockConnection('conn-a');
-    const { conn: connB, ws: wsB } = createMockConnection('conn-b');
-    state.extensionConnections.set('conn-a', connA);
-    state.extensionConnections.set('conn-b', connB);
-
-    const promise = dispatchToExtension(state, 'tool.dispatch', {
-      plugin: 'slack',
-      connectionId: 'nonexistent',
-    });
-
-    // Falls back to any connection (first in map iteration = conn-a)
-    const totalSent = wsA.sent.length + wsB.sent.length;
-    expect(totalSent).toBe(1);
-
-    const pending = [...state.pendingDispatches.values()][0];
-    pending?.resolve('ok');
-    if (pending) clearTimeout(pending.timerId);
-    return promise;
-  });
-
-  test('single connection bypasses connectionId check', () => {
-    const state = createState();
-    const { conn, ws } = createMockConnection('conn-a');
-    state.extensionConnections.set('conn-a', conn);
-
-    // Even with a different connectionId, single-connection shortcut returns the only one
-    const promise = dispatchToExtension(state, 'tool.dispatch', {
-      plugin: 'slack',
-      connectionId: 'different-id',
-    });
-
-    expect(ws.sent).toHaveLength(1);
-
-    const pending = [...state.pendingDispatches.values()][0];
-    pending?.resolve('ok');
-    if (pending) clearTimeout(pending.timerId);
-    return promise;
+    const { conn: a } = createMockConnection('a');
+    const { conn: b } = createMockConnection('b');
+    state.extensionConnections.set('a', a);
+    state.extensionConnections.set('b', b);
+    state.browserTabOwnership.set(42, new Set(['a', 'b']));
+    await expect(dispatchToExtension(state, 'browser.closeTab', { tabId: 42 })).rejects.toThrow('multiple profiles');
   });
 });
 

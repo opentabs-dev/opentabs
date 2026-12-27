@@ -594,11 +594,11 @@ test.describe('Multi-instance robust — hot-reload instance removal', () => {
 });
 
 // ---------------------------------------------------------------------------
-// US-009: tabId + instance conflict precedence
+// US-009: tabId and instance consistency
 // ---------------------------------------------------------------------------
 
-test.describe('Multi-instance robust — tabId + instance conflict precedence', () => {
-  test('tabId takes precedence over instance when both are provided and disagree', async () => {
+test.describe('Multi-instance robust — tabId and instance consistency', () => {
+  test('inconsistent or missing instance selectors fail before dispatch', async () => {
     test.slow();
     let ctx: CrossHostTestContext | undefined;
     try {
@@ -625,18 +625,16 @@ test.describe('Multi-instance robust — tabId + instance conflict precedence', 
       await ctx.alphaServer.reset();
       await ctx.betaServer.reset();
 
-      // Dispatch with instance='alpha' AND tabId=<beta_tab_id>
-      // tabId should take precedence — the call should hit beta's server
+      for (const input of [{}, { instance: 'alpha', tabId: betaTabId }]) {
+        const rejected = await ctx.client.callTool('e2e-test__echo', { message: 'reject', ...input });
+        expect(rejected.isError).toBe(true);
+      }
       const result = await ctx.client.callTool('e2e-test__echo', {
-        message: 'tabid-wins',
-        instance: 'alpha',
+        message: 'consistent',
+        instance: 'beta',
         tabId: betaTabId,
       });
-      expect(result.isError).toBe(false);
-      const parsed = JSON.parse(result.content) as { message: string };
-      expect(parsed.message).toBe('tabid-wins');
-
-      // Beta server should have received the call (tabId won)
+      expect(result.isError, result.content).toBe(false);
       const betaInvocations = await ctx.betaServer.invocations();
       const betaEchoes = betaInvocations.filter(i => i.path === '/api/echo');
       expect(betaEchoes.length).toBe(1);
@@ -1131,15 +1129,15 @@ test.describe('Multi-instance robust — duplicate hostname warning', () => {
       // Wait for the tab to be ready
       await waitForReadyTabs(client, 1);
 
-      // Dispatch should still work (last-write-wins for duplicate patterns)
+      // Host-only routing cannot distinguish paths on the same instance host.
       await testServer.reset();
       const echoResult = await client.callTool('e2e-test__echo', {
         message: 'dup-pattern-test',
         instance: 'staging',
       });
-      expect(echoResult.isError).toBe(false);
-      const echoParsed = JSON.parse(echoResult.content) as { message: string };
-      expect(echoParsed.message).toBe('dup-pattern-test');
+      expect(echoResult.isError).toBe(true);
+      expect(echoResult.content).toContain('share this host');
+      expect((await testServer.invocations()).filter(i => i.path === '/api/echo')).toHaveLength(0);
 
       await page.close();
     } finally {

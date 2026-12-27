@@ -922,8 +922,13 @@ opentabs tool call <name> [json] [options]
     </Table.Row>
     <Table.Row>
       <Table.Cell className="font-medium">`--instance <name>`</Table.Cell>
-      <Table.Cell>No</Table.Cell>
-      <Table.Cell>Target a named instance (for multi-instance plugins).</Table.Cell>
+      <Table.Cell>For multiple configured instances</Table.Cell>
+      <Table.Cell>Target a named instance. A supplied tab must belong to it.</Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell className="font-medium">`--browser-connection-id <id>`</Table.Cell>
+      <Table.Cell>For ambiguous tabs</Table.Cell>
+      <Table.Cell>Use the profile connection ID from `plugin_list_tabs` or `browser_list_tabs`.</Table.Cell>
     </Table.Row>
     <Table.Row>
       <Table.Cell className="font-medium">`--tab-id <id>`</Table.Cell>

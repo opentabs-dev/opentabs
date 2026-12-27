@@ -265,6 +265,12 @@ The platform modifies every plugin tool's input schema at registration time by i
       <Table.Cell>Always — present on every plugin tool. When omitted, the platform auto-selects the best matching tab.</Table.Cell>
     </Table.Row>
     <Table.Row>
+      <Table.Cell className="font-medium">`browserConnectionId`</Table.Cell>
+      <Table.Cell>string</Table.Cell>
+      <Table.Cell>For ambiguous targets</Table.Cell>
+      <Table.Cell>Plugin tools and browser tools that accept a tab ID.</Table.Cell>
+    </Table.Row>
+    <Table.Row>
       <Table.Cell className="font-medium">`instance`</Table.Cell>
       <Table.Cell>string enum</Table.Cell>
       <Table.Cell>Yes (when present)</Table.Cell>
@@ -272,6 +278,10 @@ The platform modifies every plugin tool's input schema at registration time by i
     </Table.Row>
   </Table.Body>
 </Table>
+
+#### browserConnectionId
+
+Pass the `connectionId` returned by `plugin_list_tabs` or `browser_list_tabs` as `browserConnectionId` to select a browser profile. This is required when the same target matches multiple profiles. All supplied selectors must agree. The CLI accepts `--browser-connection-id`.
 
 #### tabId
 

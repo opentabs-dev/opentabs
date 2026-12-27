@@ -160,7 +160,14 @@ export const readParamsSource = async (
 const handleToolCall = async (
   name: string,
   jsonArg: string | undefined,
-  options: { port?: number; params?: string; paramsFile?: string; instance?: string; tabId?: number },
+  options: {
+    port?: number;
+    params?: string;
+    paramsFile?: string;
+    instance?: string;
+    browserConnectionId?: string;
+    tabId?: number;
+  },
 ): Promise<void> => {
   const port = resolvePort(options);
 
@@ -184,6 +191,7 @@ const handleToolCall = async (
 
   // Merge --instance and --tab-id into args
   if (options.instance) args.instance = options.instance;
+  if (options.browserConnectionId !== undefined) args.browserConnectionId = options.browserConnectionId;
   if (options.tabId !== undefined) args.tabId = options.tabId;
 
   const secret = await readAuthSecret();
@@ -316,6 +324,7 @@ Examples:
       '--params-file <path>',
       'Read tool arguments as JSON from a file path (use - for stdin). Bypasses the argv size limit.',
     )
+    .option('--browser-connection-id <id>', 'Target the browser profile identified by plugin_list_tabs')
     .option('--instance <name>', 'Target a named instance (for multi-instance plugins)')
     .option('--tab-id <id>', 'Target a specific browser tab by ID', Number.parseInt)
     .option('--port <number>', 'Server port', parsePort)

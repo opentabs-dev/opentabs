@@ -6,7 +6,7 @@
  * Each tab entry includes a connectionId field identifying which browser profile owns it.
  */
 
-import type { PluginTabInfo, TabState } from '@opentabs-dev/shared';
+import { matchesInstanceUrl, type PluginTabInfo, type TabState } from '@opentabs-dev/shared';
 import { z } from 'zod';
 import { pickBestTabState } from '../state.js';
 import { defineBrowserTool } from './definition.js';
@@ -18,25 +18,6 @@ interface AnnotatedMapping {
   tabs: AnnotatedTab[];
 }
 
-/** Extract the host (hostname:port when non-standard) from a Chrome match pattern. */
-const hostnameFromPattern = (pattern: string): string | undefined => {
-  const match = pattern.match(/^(?:\*|https?|wss?):\/\/([^*/]+)\//);
-  if (!match) return undefined;
-  const host = match[1];
-  if (!host || host.startsWith('*')) return undefined;
-  return host;
-};
-
-/** Normalize localhost variants (localhost, 127.0.0.1, [::1]) to a canonical form. */
-const normalizeHost = (host: string): string => {
-  const colonIdx = host.lastIndexOf(':');
-  const hasPort = colonIdx > 0 && !host.endsWith(']');
-  const hostname = hasPort ? host.slice(0, colonIdx) : host;
-  const port = hasPort ? host.slice(colonIdx + 1) : undefined;
-  const norm = hostname === '127.0.0.1' || hostname === '[::1]' ? 'localhost' : hostname;
-  return port ? `${norm}:${port}` : norm;
-};
-
 /** Annotate tabs with the instance name derived from the plugin's instanceMap. */
 const annotateTabsWithInstance = (
   tabs: AnnotatedTab[],
@@ -44,19 +25,7 @@ const annotateTabsWithInstance = (
 ): AnnotatedTab[] => {
   if (!instanceMap) return tabs;
   return tabs.map(tab => {
-    let instance: string | undefined;
-    try {
-      const tabHost = normalizeHost(new URL(tab.url).host);
-      for (const [name, pattern] of Object.entries(instanceMap)) {
-        const patternHost = hostnameFromPattern(pattern);
-        if (patternHost && normalizeHost(patternHost) === tabHost) {
-          instance = name;
-          break;
-        }
-      }
-    } catch {
-      /* skip invalid URLs */
-    }
+    const instance = Object.entries(instanceMap).find(([, pattern]) => matchesInstanceUrl(tab.url, pattern))?.[0];
     return instance !== undefined ? { ...tab, instance } : tab;
   });
 };
