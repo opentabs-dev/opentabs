@@ -26,7 +26,6 @@ import {
   appendAuditEntry,
   consumeReviewToken,
   generateReviewToken,
-  getMergedTabMapping,
   getToolPermission,
   validateReviewToken,
 } from './state.js';
@@ -59,30 +58,22 @@ const normalizeHost = (host: string): string => {
   return port ? `${norm}:${port}` : norm;
 };
 
-/**
- * Find a tab matching a specific instance's Chrome match pattern within a plugin's
- * tab mapping. Scans all extension connections' tab mappings for the plugin and
- * returns the tab ID of the first tab whose URL host (hostname:port) matches the
- * pattern host. Prefers ready tabs over non-ready ones.
- */
-const findTabForInstance = (state: ServerState, pluginName: string, pattern: string): number | undefined => {
+/** A tab ID is scoped to its browser connection. Prefer a ready tab on the requested instance. */
+const findTabForInstance = (
+  state: ServerState,
+  pluginName: string,
+  pattern: string,
+): { tabId: number; connectionId: string } | undefined => {
   const patternHost = hostnameFromPattern(pattern);
   if (!patternHost) return undefined;
-
-  const mergedTabs = getMergedTabMapping(state);
-  const mapping = mergedTabs.get(pluginName);
-  if (!mapping) return undefined;
-
-  let fallback: number | undefined;
-  for (const tab of mapping.tabs) {
-    try {
-      const tabHost = new URL(tab.url).host;
-      if (normalizeHost(tabHost) === normalizeHost(patternHost)) {
-        if (tab.ready) return tab.tabId;
-        fallback ??= tab.tabId;
-      }
-    } catch {
-      // Skip tabs with invalid URLs
+  const host = normalizeHost(patternHost);
+  let fallback: { tabId: number; connectionId: string } | undefined;
+  for (const conn of state.extensionConnections.values()) {
+    for (const tab of conn.tabMapping.get(pluginName)?.tabs ?? []) {
+      if (!URL.canParse(tab.url) || normalizeHost(new URL(tab.url).host) !== host) continue;
+      const target = { tabId: tab.tabId, connectionId: conn.connectionId };
+      if (tab.ready) return target;
+      fallback ??= target;
     }
   }
   return fallback;
@@ -212,8 +203,12 @@ const runAskFlow = async (
 
   let decision: { action: 'allow' | 'deny'; alwaysAllow: boolean };
   try {
-    decision = await sendConfirmationRequest(state, toolName, pluginName, params);
+    decision = await sendConfirmationRequest(state, toolName, pluginName, params, extra.signal);
+    extra.signal.throwIfAborted();
   } catch {
+    if (extra.signal.aborted) {
+      return { content: [{ type: 'text', text: 'Tool call cancelled while waiting for approval.' }], isError: true };
+    }
     return {
       content: [
         { type: 'text' as const, text: `Tool ${toolName} requires approval but the extension is not connected.` },
@@ -376,7 +371,13 @@ const handlePluginToolCall = async (
   // Use destructuring instead of delete to avoid mutating the caller's object.
   const { tabId: rawTabId, instance: rawInstance, ...pluginArgs } = args;
   const tabId = typeof rawTabId === 'number' && Number.isInteger(rawTabId) && rawTabId > 0 ? rawTabId : undefined;
-  const instance = typeof rawInstance === 'string' && rawInstance.length > 0 ? rawInstance : undefined;
+  if (rawTabId !== undefined && tabId === undefined) {
+    return { content: [{ type: 'text', text: 'Invalid tabId: expected a positive integer.' }], isError: true };
+  }
+  if (rawInstance !== undefined && (typeof rawInstance !== 'string' || !rawInstance.trim())) {
+    return { content: [{ type: 'text', text: 'Invalid instance: expected a non-empty string.' }], isError: true };
+  }
+  const instance = rawInstance;
 
   // Validate args against the tool's JSON Schema before dispatching.
   // The validator is pre-compiled at discovery time for performance.
@@ -467,14 +468,15 @@ const handlePluginToolCall = async (
 
     // Resolve instance name to a specific tab ID. When both are provided,
     // tabId takes precedence (more specific).
-    let resolvedTabId = tabId;
+    let target = tabId === undefined ? {} : { tabId };
     if (instance !== undefined && tabId !== undefined) {
       log.warn(
         `Both tabId (${tabId}) and instance ("${instance}") provided for tool "${toolName}" — using tabId, ignoring instance`,
       );
     } else if (instance !== undefined) {
       const plugin = state.registry.plugins.get(pluginName);
-      const pattern = plugin?.instanceMap?.[instance];
+      const patterns = plugin?.instanceMap;
+      const pattern = patterns && Object.hasOwn(patterns, instance) ? patterns[instance] : undefined;
       if (!pattern) {
         success = false;
         const validInstances = Object.keys(plugin?.instanceMap ?? {}).join(', ');
@@ -488,8 +490,8 @@ const handlePluginToolCall = async (
           isError: true,
         };
       }
-      const matchingTabId = findTabForInstance(state, pluginName, pattern);
-      if (matchingTabId === undefined) {
+      const matchedTab = findTabForInstance(state, pluginName, pattern);
+      if (matchedTab === undefined) {
         success = false;
         return {
           content: [
@@ -501,7 +503,7 @@ const handlePluginToolCall = async (
           isError: true,
         };
       }
-      resolvedTabId = matchingTabId;
+      target = matchedTab;
     }
 
     log.debug('tool.call: dispatching', `${pluginName}/${toolBaseName}`);
@@ -526,7 +528,7 @@ const handlePluginToolCall = async (
         plugin: pluginName,
         tool: toolBaseName,
         input: pluginArgs,
-        ...(resolvedTabId !== undefined && { tabId: resolvedTabId }),
+        ...target,
       },
       { label: `${pluginName}/${toolBaseName}`, pluginName, progressToken, onProgress },
     );

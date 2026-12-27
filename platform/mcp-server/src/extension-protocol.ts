@@ -413,8 +413,17 @@ const sendConfirmationRequest = (
   tool: string,
   plugin: string,
   params: Record<string, unknown>,
+  signal?: AbortSignal,
 ): Promise<ConfirmationDecision> => {
+  if (signal?.aborted) return Promise.reject(signal.reason);
   const id = crypto.randomUUID();
+  const cancel = (): void => {
+    const pending = state.pendingConfirmations.get(id);
+    if (!pending) return;
+    state.pendingConfirmations.delete(id);
+    pending.reject(new Error('Confirmation cancelled'));
+  };
+  signal?.addEventListener('abort', cancel, { once: true });
 
   return new Promise<ConfirmationDecision>((resolve, reject) => {
     state.pendingConfirmations.set(id, {
@@ -435,7 +444,7 @@ const sendConfirmationRequest = (
       state.pendingConfirmations.delete(id);
       reject(new Error('Extension not connected — cannot request confirmation'));
     }
-  });
+  }).finally(() => signal?.removeEventListener('abort', cancel));
 };
 
 /**

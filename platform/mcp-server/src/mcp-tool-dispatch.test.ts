@@ -26,7 +26,6 @@ import {
   appendAuditEntry,
   consumeReviewToken,
   generateReviewToken,
-  getMergedTabMapping,
   getToolPermission,
   validateReviewToken,
 } from './state.js';
@@ -230,7 +229,6 @@ vi.mock('./state.js', () => ({
   generateReviewToken: vi.fn().mockReturnValue('mock-review-token-uuid'),
   validateReviewToken: vi.fn().mockReturnValue(true),
   consumeReviewToken: vi.fn(),
-  getMergedTabMapping: vi.fn().mockReturnValue(new Map()),
 }));
 
 vi.mock('./config.js', () => ({
@@ -372,7 +370,7 @@ describe('handleBrowserToolCall', () => {
 
     expect(result.isError).toBe(true);
     expect(result.content[0]?.text).toContain('denied by the user');
-    expect(sendConfirmationRequest).toHaveBeenCalledWith(state, 'browser_test_tool', 'browser', {});
+    expect(sendConfirmationRequest).toHaveBeenCalledWith(state, 'browser_test_tool', 'browser', {}, extra.signal);
   });
 
   test('permission ask with allow executes tool', async () => {
@@ -692,7 +690,7 @@ describe('handlePluginToolCall', () => {
 
     expect(result.isError).toBe(true);
     expect(result.content[0]?.text).toContain('denied by the user');
-    expect(sendConfirmationRequest).toHaveBeenCalledWith(state, 'test_action', 'testplugin', {});
+    expect(sendConfirmationRequest).toHaveBeenCalledWith(state, 'test_action', 'testplugin', {}, extra.signal);
   });
 
   test('permission ask with allow executes tool', async () => {
@@ -1501,62 +1499,20 @@ describe('handlePluginToolCall', () => {
     });
   });
 
-  test('non-numeric tabId is ignored (not extracted, not stripped)', async () => {
+  test.each(['31', NaN, Infinity, 0, -1, 1.5, null])('invalid tabId %s cannot auto-select a tab', async tabId => {
     vi.mocked(getToolPermission).mockReturnValue('auto');
-    vi.mocked(dispatchToExtension).mockResolvedValue({ output: {} });
-    const state = createMockState();
-    const validate = vi.fn().mockReturnValue(true);
-    const lookup = createMockLookup({ validate });
-    const extra = createMockExtra();
-    const callbacks = createMockCallbacks();
-
-    await handlePluginToolCall(
-      state,
+    const result = await handlePluginToolCall(
+      createMockState(),
       'testplugin_test_action',
-      { tabId: 'not-a-number' },
+      { tabId },
       'testplugin',
       'test_action',
-      lookup,
-      extra,
-      callbacks,
+      createMockLookup(),
+      createMockExtra(),
+      createMockCallbacks(),
     );
-
-    // Non-numeric tabId is excluded from pluginArgs via destructuring, so tabId is not sent to extension
-    const dispatchCall = vi.mocked(dispatchToExtension).mock.calls[0];
-    const dispatchParams = dispatchCall?.[2] as Record<string, unknown>;
-    expect(dispatchParams).not.toHaveProperty('tabId');
-  });
-
-  test.each([
-    ['NaN', NaN],
-    ['Infinity', Infinity],
-    ['0', 0],
-    ['-1', -1],
-    ['1.5', 1.5],
-  ])('invalid tabId %s is treated as absent (no tab targeting)', async (_label, invalidTabId) => {
-    vi.mocked(getToolPermission).mockReturnValue('auto');
-    vi.mocked(dispatchToExtension).mockResolvedValue({ output: {} });
-    const state = createMockState();
-    const validate = vi.fn().mockReturnValue(true);
-    const lookup = createMockLookup({ validate });
-    const extra = createMockExtra();
-    const callbacks = createMockCallbacks();
-
-    await handlePluginToolCall(
-      state,
-      'testplugin_test_action',
-      { tabId: invalidTabId },
-      'testplugin',
-      'test_action',
-      lookup,
-      extra,
-      callbacks,
-    );
-
-    // Invalid tabId is excluded from pluginArgs via destructuring and treated as absent
-    const dispatchCall = vi.mocked(dispatchToExtension).mock.calls[0];
-    const dispatchParams = dispatchCall?.[2] as Record<string, unknown>;
-    expect(dispatchParams).not.toHaveProperty('tabId');
+    expect(result.isError).toBe(true);
+    expect(dispatchToExtension).not.toHaveBeenCalled();
   });
 
   test('original args object is not mutated', async () => {
@@ -2054,6 +2010,46 @@ describe('handlePluginToolCall — instance parameter', () => {
     expect(validatedArgs).not.toHaveProperty('instance');
   });
 
+  test('preserves the instance owner when profiles have identical tab IDs', async () => {
+    const state = createMockState();
+    const connection = state.extensionConnections.get('test-conn');
+    if (!connection) throw new Error('Missing mock connection');
+    const instanceMap = { production: '*://prod.example.org/*', staging: '*://stage.example.org/*' };
+    const plugin = createTestPlugin({ name: 'testplugin', instanceMap });
+    state.registry = { plugins: new Map([['testplugin', plugin]]), toolLookup: new Map(), failures: [] };
+    for (const [id, host] of [
+      ['test-conn', 'prod'],
+      ['other', 'stage'],
+    ] as const) {
+      state.extensionConnections.set(id, {
+        ...connection,
+        connectionId: id,
+        tabMapping: new Map([
+          [
+            'testplugin',
+            {
+              state: 'ready',
+              tabs: [{ tabId: 31, title: host, url: `https://${host}.example.org/`, ready: true }],
+            },
+          ],
+        ]),
+      });
+    }
+    vi.mocked(getToolPermission).mockReturnValue('auto');
+    vi.mocked(dispatchToExtension).mockResolvedValue({ output: {} });
+    await handlePluginToolCall(
+      state,
+      'testplugin_test_action',
+      { instance: 'staging' },
+      'testplugin',
+      'test_action',
+      createMockLookup(),
+      createMockExtra(),
+      createMockCallbacks(),
+    );
+    expect(vi.mocked(dispatchToExtension).mock.calls[0]?.[2]).toMatchObject({ tabId: 31, connectionId: 'other' });
+  });
+
   test('instance resolves to the correct tab via instanceMap pattern matching', async () => {
     vi.mocked(getToolPermission).mockReturnValue('auto');
     vi.mocked(dispatchToExtension).mockResolvedValue({ output: {} });
@@ -2075,21 +2071,20 @@ describe('handlePluginToolCall — instance parameter', () => {
       registry: { plugins: pluginMap, toolLookup: new Map(), failures: [] },
     });
 
-    // Mock getMergedTabMapping to return tabs matching the staging instance
-    vi.mocked(getMergedTabMapping).mockReturnValue(
-      new Map([
-        [
-          'testplugin',
-          {
-            state: 'ready' as const,
-            tabs: [
-              { tabId: 101, url: 'https://prod.example.com/app', title: 'Prod', ready: true },
-              { tabId: 202, url: 'https://staging.example.com/app', title: 'Staging', ready: true },
-            ],
-          },
-        ],
-      ]),
-    );
+    const connection = state.extensionConnections.get('test-conn');
+    if (!connection) throw new Error('Missing mock connection');
+    connection.tabMapping = new Map([
+      [
+        'testplugin',
+        {
+          state: 'ready' as const,
+          tabs: [
+            { tabId: 101, url: 'https://prod.example.com/app', title: 'Prod', ready: true },
+            { tabId: 202, url: 'https://staging.example.com/app', title: 'Staging', ready: true },
+          ],
+        },
+      ],
+    ]);
 
     const lookup = createMockLookup();
     const extra = createMockExtra();
@@ -2140,17 +2135,17 @@ describe('handlePluginToolCall — instance parameter', () => {
     });
 
     // Only production tab is open, staging is not
-    vi.mocked(getMergedTabMapping).mockReturnValue(
-      new Map([
-        [
-          'testplugin',
-          {
-            state: 'ready' as const,
-            tabs: [{ tabId: 101, url: 'https://prod.example.com/app', title: 'Prod', ready: true }],
-          },
-        ],
-      ]),
-    );
+    const connection = state.extensionConnections.get('test-conn');
+    if (!connection) throw new Error('Missing mock connection');
+    connection.tabMapping = new Map([
+      [
+        'testplugin',
+        {
+          state: 'ready' as const,
+          tabs: [{ tabId: 101, url: 'https://prod.example.com/app', title: 'Prod', ready: true }],
+        },
+      ],
+    ]);
 
     const lookup = createMockLookup();
     const extra = createMockExtra();
@@ -2234,20 +2229,20 @@ describe('handlePluginToolCall — instance parameter', () => {
       registry: { plugins: pluginMap, toolLookup: new Map(), failures: [] },
     });
 
-    vi.mocked(getMergedTabMapping).mockReturnValue(
-      new Map([
-        [
-          'testplugin',
-          {
-            state: 'ready' as const,
-            tabs: [
-              { tabId: 101, url: 'https://prod.example.com/app', title: 'Prod', ready: true },
-              { tabId: 202, url: 'https://staging.example.com/app', title: 'Staging', ready: true },
-            ],
-          },
-        ],
-      ]),
-    );
+    const connection = state.extensionConnections.get('test-conn');
+    if (!connection) throw new Error('Missing mock connection');
+    connection.tabMapping = new Map([
+      [
+        'testplugin',
+        {
+          state: 'ready' as const,
+          tabs: [
+            { tabId: 101, url: 'https://prod.example.com/app', title: 'Prod', ready: true },
+            { tabId: 202, url: 'https://staging.example.com/app', title: 'Staging', ready: true },
+          ],
+        },
+      ],
+    ]);
 
     const lookup = createMockLookup();
     const extra = createMockExtra();
@@ -2346,20 +2341,20 @@ describe('handlePluginToolCall — instance parameter', () => {
     });
 
     // Two tabs for the same instance — one not ready, one ready
-    vi.mocked(getMergedTabMapping).mockReturnValue(
-      new Map([
-        [
-          'testplugin',
-          {
-            state: 'ready' as const,
-            tabs: [
-              { tabId: 100, url: 'https://prod.example.com/page1', title: 'Prod (loading)', ready: false },
-              { tabId: 200, url: 'https://prod.example.com/page2', title: 'Prod (ready)', ready: true },
-            ],
-          },
-        ],
-      ]),
-    );
+    const connection = state.extensionConnections.get('test-conn');
+    if (!connection) throw new Error('Missing mock connection');
+    connection.tabMapping = new Map([
+      [
+        'testplugin',
+        {
+          state: 'ready' as const,
+          tabs: [
+            { tabId: 100, url: 'https://prod.example.com/page1', title: 'Prod (loading)', ready: false },
+            { tabId: 200, url: 'https://prod.example.com/page2', title: 'Prod (ready)', ready: true },
+          ],
+        },
+      ],
+    ]);
 
     const lookup = createMockLookup();
     const extra = createMockExtra();
@@ -2406,20 +2401,20 @@ describe('handlePluginToolCall — instance parameter', () => {
       registry: { plugins: pluginMap, toolLookup: new Map(), failures: [] },
     });
 
-    vi.mocked(getMergedTabMapping).mockReturnValue(
-      new Map([
-        [
-          'testplugin',
-          {
-            state: 'ready' as const,
-            tabs: [
-              { tabId: 301, url: 'http://localhost:3000/app', title: 'Alpha', ready: true },
-              { tabId: 302, url: 'http://localhost:3001/app', title: 'Beta', ready: true },
-            ],
-          },
-        ],
-      ]),
-    );
+    const connection = state.extensionConnections.get('test-conn');
+    if (!connection) throw new Error('Missing mock connection');
+    connection.tabMapping = new Map([
+      [
+        'testplugin',
+        {
+          state: 'ready' as const,
+          tabs: [
+            { tabId: 301, url: 'http://localhost:3000/app', title: 'Alpha', ready: true },
+            { tabId: 302, url: 'http://localhost:3001/app', title: 'Beta', ready: true },
+          ],
+        },
+      ],
+    ]);
 
     const lookup = createMockLookup();
     const extra = createMockExtra();
@@ -2464,17 +2459,17 @@ describe('handlePluginToolCall — instance parameter', () => {
     });
 
     // Tab is on port 3001 but instance pattern is for port 3000
-    vi.mocked(getMergedTabMapping).mockReturnValue(
-      new Map([
-        [
-          'testplugin',
-          {
-            state: 'ready' as const,
-            tabs: [{ tabId: 400, url: 'http://localhost:3001/app', title: 'Wrong port', ready: true }],
-          },
-        ],
-      ]),
-    );
+    const connection = state.extensionConnections.get('test-conn');
+    if (!connection) throw new Error('Missing mock connection');
+    connection.tabMapping = new Map([
+      [
+        'testplugin',
+        {
+          state: 'ready' as const,
+          tabs: [{ tabId: 400, url: 'http://localhost:3001/app', title: 'Wrong port', ready: true }],
+        },
+      ],
+    ]);
 
     const lookup = createMockLookup();
     const extra = createMockExtra();

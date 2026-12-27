@@ -3159,6 +3159,23 @@ describe('queryExtension', () => {
 });
 
 describe('sendConfirmationRequest', () => {
+  test('cancelling a request removes the pending approval', async () => {
+    const state = createState();
+    const controller = new AbortController();
+    state.extensionConnections.set('test-conn', {
+      ws: createMockWs(),
+      connectionId: 'test-conn',
+      profileLabel: 'A',
+      tabMapping: new Map(),
+      activeNetworkCaptures: new Set(),
+    });
+    const request = sendConfirmationRequest(state, 'action', 'plugin', {}, controller.signal);
+    expect(state.pendingConfirmations.size).toBe(1);
+    controller.abort();
+    await expect(request).rejects.toThrow('cancelled');
+    expect(state.pendingConfirmations.size).toBe(0);
+  });
+
   test('sends confirmation.request with new payload shape and stores pending confirmation', () => {
     const state = createState();
     const ws = createMockWs();
