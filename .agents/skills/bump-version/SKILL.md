@@ -1,8 +1,6 @@
 ---
 name: bump-version
-description: 'Bump package versions across all platform packages and plugins in lockstep. Use when the user wants to bump versions, update versions, or prepare a release. Triggers on: bump version, bump versions, version bump, update version, prepare release.'
+description: "Prepare or review a version bump for the seven OpenTabs platform packages and their GitHub Actions release. Use when planning a release, checking npm trust or diagnosing a partial publish."
 ---
 
-**IMPORTANT: This file is a stub. The actual skill content is maintained in `__SKILL__.md` in this same directory.**
-
-Before proceeding, you MUST read the file `.Codex/skills/bump-version/__SKILL__.md` for the latest skill instructions. The content is kept separate so that updates to the skill are always picked up fresh, even if this stub was cached at the start of a session.
+Follow [the release workflow](./__SKILL__.md) relative to this skill.

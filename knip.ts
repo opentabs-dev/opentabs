@@ -50,6 +50,8 @@ const config: KnipConfig = {
   ignoreBinaries: [
     // System utility invoked by name for command detection in the doctor command.
     'which',
+    // GitHub's Ubuntu runner provides tar for inspecting packed npm manifests.
+    'tar',
     // The project's own published CLI binary, spawned by name to start the server.
     'opentabs',
   ],

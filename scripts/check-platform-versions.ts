@@ -9,19 +9,8 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-
-const ROOT = resolve(import.meta.dirname, '..');
-
-const PLATFORM_PACKAGES = [
-  'shared',
-  'browser-extension',
-  'mcp-server',
-  'plugin-sdk',
-  'plugin-tools',
-  'cli',
-  'create-plugin',
-];
+import { join } from 'node:path';
+import { platformOrder, ROOT } from './release-packages.ts';
 
 interface PackageJson {
   name: string;
@@ -34,7 +23,7 @@ interface PackageJson {
 const errors: string[] = [];
 const pkgs = new Map<string, PackageJson>();
 
-for (const dir of PLATFORM_PACKAGES) {
+for (const dir of platformOrder) {
   const path = join(ROOT, 'platform', dir, 'package.json');
   const pkg = JSON.parse(readFileSync(path, 'utf8')) as PackageJson;
   pkgs.set(pkg.name, pkg);
@@ -46,6 +35,9 @@ if (versions.size !== 1) {
 }
 
 const expectedVersion = pkgs.get('@opentabs-dev/shared')?.version;
+const manifest = JSON.parse(readFileSync(join(ROOT, 'platform/browser-extension/manifest.json'), 'utf8'));
+if (manifest.version !== expectedVersion)
+  errors.push(`Chrome manifest version ${manifest.version} does not match ${expectedVersion}.`);
 const expectedRange = `^${expectedVersion}`;
 
 for (const pkg of pkgs.values()) {

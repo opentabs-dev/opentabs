@@ -37,6 +37,7 @@
     "format": "biome format --write .",
     "format:check": "biome check --formatter-enabled=true --linter-enabled=false .",
     "knip": "knip",
+    "release:trust": "tsx scripts/setup-trusted-publishers.ts",
     "check:platform-versions": "tsx scripts/check-platform-versions.ts",
     "check": "npm run build && npm run build:plugins && npm run storybook:build && npm run lint && npm run format:check && npm run knip && npm run check:platform-versions && npm run test",
     "storybook:build": "npm run --prefix platform/browser-extension storybook:build",

@@ -1,0 +1,78 @@
+import { describe, expect, test } from 'vitest';
+import { packagesFor, REPOSITORY, trustStatus } from './release-packages.ts';
+import { changedPlugins, nextPatch, platformVersion, publishDecision } from './release-plan.ts';
+
+describe('npm release plans', () => {
+  test('platform versions follow the dependency order and a tag prevents a second automatic release', () => {
+    const packages = packagesFor('platform');
+    expect(packages[0]?.name).toBe('@opentabs-dev/shared');
+    expect(packages.at(-1)?.name).toBe('@opentabs-dev/create-plugin');
+    expect(platformVersion(packages, undefined, true)).toBeUndefined();
+    const version = platformVersion(packages, undefined, false);
+    expect(version).toBe(packages[0]?.version);
+    expect(platformVersion(packages, nextPatch(version ?? ''), true)).toBe(nextPatch(version ?? ''));
+    expect(() => platformVersion(packages, '0.0.0', true)).toThrow('backwards');
+    expect(() =>
+      platformVersion(
+        packages.map((pkg, i) => (i === 0 ? { ...pkg, version: '1.2.3' } : pkg)),
+        undefined,
+        false,
+      ),
+    ).toThrow('match');
+  });
+
+  test('publishes changes to code, lockfiles and dark icons once and ignores documentation and removed packages', () => {
+    const plugins = packagesFor('plugins');
+    const selected = changedPlugins(plugins, [
+      'plugins/slack/icon-dark.svg',
+      'plugins/slack/package.json',
+      'plugins/datadog/package-lock.json',
+      'plugins/lucid/src/tools/list.ts',
+      'plugins/github/README.md',
+      'plugins/nonexistent/src/index.ts',
+    ]);
+    expect(selected.map(pkg => pkg.directory).sort()).toEqual(['plugins/datadog', 'plugins/lucid', 'plugins/slack']);
+  });
+
+  test('stable releases compare versions numerically and reject malformed versions', () => {
+    expect(nextPatch('0.0.99')).toBe('0.0.100');
+    for (const value of ['1.2.3-beta', '01.0.0', 'v0.0.1', '0.0.1\nversion=2.0.0', '0.1.9007199254740991'])
+      expect(() => nextPatch(value)).toThrow();
+    expect(publishDecision('0.0.100', 'bytes', '0.0.99', undefined)).toBe('publish');
+    expect(() => publishDecision('0.0.9', 'bytes', '0.0.10', undefined)).toThrow('roll back');
+  });
+
+  test('a release retry only skips packages with matching registry integrity', () => {
+    expect(publishDecision('0.0.9', 'same', '0.0.9', 'same')).toBe('skip');
+    expect(() => publishDecision('0.0.9', 'new', '0.0.9', 'other')).toThrow('different contents');
+  });
+});
+
+describe('npm trusted publishers', () => {
+  const correct = {
+    type: 'github',
+    repository: REPOSITORY,
+    file: 'publish-plugins.yml',
+    permissions: ['createPackage'],
+  };
+  test('distinguishes an empty registry response from conflicts and malformed responses', () => {
+    expect(trustStatus('', 'plugins')).toBe('missing');
+    expect(trustStatus('[]', 'plugins')).toBe('missing');
+    expect(() => trustStatus('unauthorized', 'plugins')).toThrow();
+    for (const patch of [
+      { type: 'gitlab' },
+      { repository: 'other/repo' },
+      { environment: 'prod' },
+      { permissions: ['createStagedPackage'] },
+      { file: 'publish-platform.yml' },
+    ]) {
+      expect(trustStatus(JSON.stringify({ ...correct, ...patch }), 'plugins')).toBe('conflict');
+    }
+  });
+
+  test('a matching publisher is recognized in JSON arrays and in multiple npm CLI records', () => {
+    const records = [{ ...correct, file: 'other.yml' }, correct];
+    expect(trustStatus(JSON.stringify(records), 'plugins')).toBe('configured');
+    expect(trustStatus(records.map(item => JSON.stringify(item, null, 2)).join('\n\n'), 'plugins')).toBe('configured');
+  });
+});
