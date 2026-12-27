@@ -8,6 +8,7 @@ import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import {
   atomicWrite,
+  type ConfigSettingDefinition,
   DEFAULT_HOST,
   DEFAULT_PORT,
   generateSecret,
@@ -28,6 +29,7 @@ import {
 } from '../config.js';
 import { notifyServer } from '../notify-server.js';
 import { resolvePort } from '../parse-port.js';
+import { findPluginDir, readPluginConfigSchema } from './plugin.js';
 import { getMcpClientConfigs, printMcpClientConfigs } from './start.js';
 
 const handleConfigPath = (): void => {
@@ -238,7 +240,7 @@ const pruneEmptyPluginEntries = (config: Record<string, unknown>): void => {
   for (const [name, entry] of Object.entries(permissions)) {
     const hasPermission = entry.permission !== undefined;
     const hasTools = entry.tools !== undefined && Object.keys(entry.tools).length > 0;
-    if (!hasPermission && !hasTools) {
+    if (!hasPermission && !hasTools && !entry.reviewedVersion) {
       delete permissions[name];
     }
   }
@@ -270,7 +272,7 @@ const handleSetToolPermission = async (key: string, value: string, options: { po
   const { config, configPath } = await loadConfig();
   const entry = ensurePluginEntry(config, pluginName);
 
-  if (permission === 'off') {
+  if (permission === (entry.permission ?? 'off')) {
     if (entry.tools) {
       delete entry.tools[toolName];
       if (Object.keys(entry.tools).length === 0) {
@@ -365,6 +367,36 @@ const handleSetPluginPermission = async (key: string, value: string, options: { 
   await notifyServer({ port: options.port, warnIfNotRunning: true });
 };
 
+/** Convert command-line strings to the same field types as interactive configuration. */
+const parseSettingValue = (
+  value: string,
+  definition: ConfigSettingDefinition | undefined,
+  current: unknown,
+): unknown => {
+  switch (definition?.type) {
+    case 'url': {
+      const url = new URL(value);
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('Expected an HTTP or HTTPS URL');
+      const instances = current && typeof current === 'object' && !Array.isArray(current) ? current : {};
+      return { ...instances, default: value };
+    }
+    case 'boolean':
+      if (value !== 'true' && value !== 'false') throw new Error('Expected true or false');
+      return value === 'true';
+    case 'number': {
+      const number = Number(value);
+      if (!value.trim() || !Number.isFinite(number)) throw new Error('Expected a finite number');
+      return number;
+    }
+    case 'select':
+      if (definition.options && !definition.options.includes(value))
+        throw new Error(`Expected one of ${definition.options.join(', ')}`);
+      return value;
+    default:
+      return value;
+  }
+};
+
 const handleSetSetting = async (key: string, value: string, options: { port?: number }): Promise<void> => {
   const rest = key.slice(SETTING_PREFIX.length);
   const dotIdx = rest.indexOf('.');
@@ -399,7 +431,18 @@ const handleSetSetting = async (key: string, value: string, options: { port?: nu
     if (!settingsMap[pluginName]) {
       settingsMap[pluginName] = {};
     }
-    settingsMap[pluginName][settingKey] = value;
+    const plugin = await findPluginDir(pluginName);
+    const schema = plugin ? await readPluginConfigSchema(plugin.dir) : null;
+    try {
+      settingsMap[pluginName][settingKey] = parseSettingValue(
+        value,
+        schema?.[settingKey],
+        settingsMap[pluginName][settingKey],
+      );
+    } catch (err) {
+      console.error(pc.red(`Invalid setting ${pluginName}.${settingKey}: ${toErrorMessage(err)}`));
+      process.exit(1);
+    }
   }
 
   await atomicWriteConfig(configPath, `${JSON.stringify(config, null, 2)}\n`);

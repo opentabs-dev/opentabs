@@ -268,6 +268,9 @@ const reloadCore = async ({ state, sessionServers, transports }: ReloadCoreArgs)
 
   let secretChanged = false;
   try {
+    // A settings change queues an atomic write before requesting a reload.
+    // Read the resulting file so the new registry and tab patterns agree.
+    await state.configWriteMutex;
     const config = await loadConfig();
     const configDir = getConfigDir();
 

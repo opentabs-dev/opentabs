@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { OpentabsConfig } from './config.js';
 import {
-  KNOWN_CONFIG_KEYS,
   levenshtein,
   loadConfig,
   saveConfig,
@@ -253,6 +252,21 @@ describe('savePluginPermissions round-trip', () => {
     // Previous slack entry is gone — replaced by new permissions map
     expect(loaded.permissions).toEqual({
       discord: { permission: 'off' },
+    });
+  });
+
+  test('partial saves preserve CLI preferences and fields owned by other clients', async () => {
+    const preferences = { port: 9786, telemetry: false, telemetryNoticeShown: true, futureKey: 'keep' };
+    await writeFile(configPath, JSON.stringify({ version: 3, ...preferences }));
+    const state = { configWriteMutex: Promise.resolve() };
+    const settings = { app: { count: 4 } };
+    const permissions = { app: { permission: 'ask' as const } };
+    await Promise.all([savePluginPermissions(state, permissions), savePluginSettings(state, settings)]);
+    expect(JSON.parse(await readFile(configPath, 'utf8'))).toEqual({
+      version: 3,
+      ...preferences,
+      permissions,
+      settings,
     });
   });
 
@@ -573,19 +587,6 @@ describe('updateCheckIntervalMinutes', () => {
   });
 });
 
-describe('KNOWN_CONFIG_KEYS', () => {
-  test('contains all OpentabsConfig fields', () => {
-    expect(KNOWN_CONFIG_KEYS).toContain('version');
-    expect(KNOWN_CONFIG_KEYS).toContain('localPlugins');
-    expect(KNOWN_CONFIG_KEYS).toContain('localPluginDirs');
-    expect(KNOWN_CONFIG_KEYS).toContain('permissions');
-    expect(KNOWN_CONFIG_KEYS).toContain('settings');
-    expect(KNOWN_CONFIG_KEYS).toContain('additionalAllowedDirectories');
-    expect(KNOWN_CONFIG_KEYS).toContain('updateCheckIntervalMinutes');
-    expect(KNOWN_CONFIG_KEYS.size).toBe(7);
-  });
-});
-
 describe('unknown config key warnings', () => {
   beforeEach(async () => {
     process.env.OPENTABS_CONFIG_DIR = TEST_BASE_DIR;
@@ -676,6 +677,10 @@ describe('unknown config key warnings', () => {
           permissions: {},
           settings: {},
           additionalAllowedDirectories: [],
+          updateCheckIntervalMinutes: 10,
+          port: 9786,
+          telemetry: false,
+          telemetryNoticeShown: true,
           version: 3,
         }),
       );
