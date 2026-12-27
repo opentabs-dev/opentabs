@@ -31,7 +31,7 @@ export default function HamburgerMenu() {
       <Button
         size="sm"
         variant="outline"
-        className="p-2"
+        className="size-11 p-2"
         aria-expanded={isOpen}
         aria-controls="mobile-menu"
         aria-label={isOpen ? 'Close menu' : 'Open menu'}
