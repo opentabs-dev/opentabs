@@ -18,13 +18,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-
-      - name: Cache node_modules
-        uses: actions/cache@v6
-        with:
-          path: node_modules
-          key: node-modules-${{ hashFiles('package-lock.json') }}
-          restore-keys: node-modules-
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
@@ -60,24 +54,13 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-
-      - name: Cache node_modules
-        uses: actions/cache@v6
-        with:
-          path: node_modules
-          key: node-modules-${{ hashFiles('package-lock.json') }}
-          restore-keys: node-modules-
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
 
       - name: Build
         run: npm run build
-
-      - name: Build E2E test plugin
-        run: cd plugins/e2e-test && npm install && npm run build
-        env:
-          OPENTABS_SKIP_NOTIFY: '1'
 
       - name: Install Playwright browsers
         run: npx playwright install chromium --with-deps
@@ -96,6 +79,8 @@ jobs:
           retention-days: 7
 
   plugins:
+    env:
+      BASE_REF: ${{ github.base_ref }}
     needs: check
     runs-on: ubuntu-latest
     steps:
@@ -107,13 +92,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-
-      - name: Cache node_modules
-        uses: actions/cache@v6
-        with:
-          path: node_modules
-          key: node-modules-${{ hashFiles('package-lock.json') }}
-          restore-keys: node-modules-
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
@@ -121,22 +100,30 @@ jobs:
       - name: Build platform
         run: npm run build
 
+      - name: Check plugins against the workspace SDK
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            git fetch --no-tags origin "$BASE_REF"
+            npm run check:plugins:local -- "--changed=origin/$BASE_REF"
+          else
+            npm run check:plugins:local
+          fi
+
       # On a PR, only build + check the plugins the PR actually touches, so an
       # unrelated plugin's pre-existing failure cannot block a contributor.
       # On push to main, check every plugin as the integration gate.
       - name: Build plugins
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            git fetch --no-tags origin "${{ github.base_ref }}"
-            npm run build:plugins:changed -- "--changed=origin/${{ github.base_ref }}"
+          if [ -n "$BASE_REF" ]; then
+            npm run build:plugins:changed -- "--changed=origin/$BASE_REF"
           else
             npm run build:plugins
           fi
 
       - name: Check plugins
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            npm run check:plugins:changed -- "--changed=origin/${{ github.base_ref }}"
+          if [ -n "$BASE_REF" ]; then
+            npm run check:plugins:changed -- "--changed=origin/$BASE_REF"
           else
             npm run check:plugins
           fi
