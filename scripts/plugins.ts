@@ -17,8 +17,10 @@
 
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { DEFAULT_HOST, DEFAULT_PORT, getConfigDir, getConfigPath, platformExec } from '@opentabs-dev/shared';
+import { createInterface } from 'node:readline';
+import { DEFAULT_HOST, DEFAULT_PORT, getConfigDir, getConfigPath, npmSpawnOpts } from '@opentabs-dev/shared';
 
 const repoRoot = join(import.meta.dirname, '..');
 const pluginsDir = join(repoRoot, 'plugins');
@@ -132,6 +134,7 @@ const RED = '\x1b[31m';
 const RESET = '\x1b[0m';
 
 const notifyServerOnce = async (): Promise<void> => {
+  if (process.env.OPENTABS_SKIP_NOTIFY === '1') return;
   const configDir = getConfigDir();
   const authJsonPath = join(configDir, 'extension', 'auth.json');
 
@@ -185,43 +188,55 @@ const notifyServerOnce = async (): Promise<void> => {
 
 const failed: string[] = [];
 
-const runInPlugin = (pluginName: string, cmd: string[], extraEnv?: Record<string, string>): Promise<boolean> => {
-  const [bin = '', ...args] = cmd;
-  const proc = spawn(platformExec(bin), args, {
+const runInPlugin = (pluginName: string, args: string[]): Promise<boolean> => {
+  const proc = spawn('npm', args, {
+    ...npmSpawnOpts(),
     cwd: join(pluginsDir, pluginName),
-    stdio: ['ignore', 'inherit', 'inherit'],
-    env: extraEnv ? { ...process.env, ...extraEnv } : undefined,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, OPENTABS_SKIP_NOTIFY: '1', OPENTABS_SKIP_REGISTER: '1' },
   });
+  for (const stream of [proc.stdout, proc.stderr]) {
+    const output = stream === proc.stdout ? process.stdout : process.stderr;
+    createInterface({ input: stream }).on('line', line => {
+      if (line) output.write(`[${pluginName}] ${line}\n`);
+    });
+  }
   return new Promise(resolve => {
-    proc.on('close', code => resolve(code === 0));
+    proc.on('error', err => console.error(`[${pluginName}] ${err.message}`));
+    proc.once('close', code => resolve(code === 0));
   });
 };
 
-for (const pluginName of pluginDirs) {
-  console.log(`\n${CYAN}${BOLD}── ${pluginName} ──${RESET}\n`);
-
-  let success: boolean;
-
-  if (mode === 'build') {
-    const skipNotify = { OPENTABS_SKIP_NOTIFY: '1', OPENTABS_SKIP_REGISTER: '1' };
-    success =
-      (await runInPlugin(pluginName, ['npm', 'install'])) &&
-      (await runInPlugin(pluginName, ['npm', 'run', 'build'], skipNotify));
-  } else {
-    success =
-      (await runInPlugin(pluginName, ['npm', 'run', 'type-check'])) &&
-      (await runInPlugin(pluginName, ['npm', 'run', 'lint'])) &&
-      (await runInPlugin(pluginName, ['npm', 'run', 'format:check']));
+// Each plugin has its own dependencies and outputs. Limit simultaneous npm
+// processes so a full build leaves capacity for the running dev server.
+const commands =
+  mode === 'build'
+    ? [
+        ['install', '--prefer-offline'],
+        ['run', 'build'],
+      ]
+    : [
+        ['run', 'type-check'],
+        ['run', 'lint'],
+        ['run', 'format:check'],
+      ];
+const queue = pluginDirs.values();
+const runNextPlugins = async (): Promise<void> => {
+  for (const pluginName of queue) {
+    console.log(`\n${CYAN}${BOLD}── ${pluginName} ──${RESET}\n`);
+    let success = true;
+    for (const args of commands) {
+      if (!(await runInPlugin(pluginName, args))) {
+        failed.push(pluginName);
+        success = false;
+        break;
+      }
+    }
+    console.log(`${success ? GREEN : RED}${BOLD}${success ? '✓' : '✗'} ${pluginName}${RESET}`);
   }
-
-  if (success) {
-    console.log(`\n${GREEN}${BOLD}✓ ${pluginName}${RESET}`);
-  } else {
-    console.log(`\n${RED}${BOLD}✗ ${pluginName}${RESET}`);
-    failed.push(pluginName);
-  }
-}
-
+};
+const concurrency = Math.min(pluginDirs.length, 4, Math.max(1, availableParallelism() - 1));
+await Promise.all(Array.from({ length: concurrency }, runNextPlugins));
 console.log('');
 
 if (mode === 'build' && failed.length === 0) {

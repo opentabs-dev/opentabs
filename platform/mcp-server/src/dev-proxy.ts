@@ -22,8 +22,9 @@ import { randomUUID } from 'node:crypto';
 import { watch } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer, request as httpRequest } from 'node:http';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import type { Duplex } from 'node:stream';
+import { fileURLToPath } from 'node:url';
 import { DEFAULT_HOST, DEFAULT_PORT, sanitizeEnv } from '@opentabs-dev/shared';
 import { WebSocket, WebSocketServer } from 'ws';
 
@@ -45,11 +46,6 @@ let worker: ChildProcess | null = null;
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 const pending: Array<() => void> = [];
 let workerStartCount = 0;
-
-/** Set true when the proxy deliberately tears down the worker (reload or proxy
- *  shutdown), so the 'exit' handler can distinguish an intentional kill from a
- *  crash and only auto-respawn on the latter. */
-let intentionalWorkerKill = false;
 
 /** Timestamps of recent crash-respawns, used by the circuit breaker to detect
  *  a worker that cannot stay up (startup error). */
@@ -221,7 +217,6 @@ const cleanupSession = (proxySessionId: string): void => {
  */
 const startWorker = (): void => {
   if (worker) {
-    intentionalWorkerKill = true;
     worker.kill('SIGTERM');
     worker = null;
     workerPort = null;
@@ -242,23 +237,26 @@ const startWorker = (): void => {
   worker = child;
 
   child.on('message', (msg: unknown) => {
+    if (worker !== child) return;
     if (typeof msg !== 'object' || msg === null) return;
 
     const type = (msg as { type?: unknown }).type;
 
     if (type === 'ready' && typeof (msg as { port?: unknown }).port === 'number') {
-      workerPort = (msg as { type: string; port: number }).port;
-      console.log(`[proxy] Worker ready on port ${workerPort}`);
+      const port = (msg as { port: number }).port;
+      const ready = (): void => {
+        if (worker !== child) return;
+        workerPort = port;
+        console.log(`[proxy] Worker ready on port ${port}`);
+        if (isRestart) console.log('Hot reload complete');
+        drainPending();
+      };
 
       if (isRestart) {
-        // Re-initialize existing MCP sessions with the new worker before
-        // draining pending requests, so session mappings are ready.
-        void reinitializeSessions(workerPort).then(() => {
-          console.log('Hot reload complete');
-          drainPending();
-        });
+        // Keep requests queued until session IDs have been remapped.
+        void reinitializeSessions(port).then(ready);
       } else {
-        drainPending();
+        ready();
       }
     } else if (type === 'skipPermissions' && typeof (msg as { value?: unknown }).value === 'boolean') {
       skipPermissionsOverride = (msg as { value: boolean }).value;
@@ -266,18 +264,11 @@ const startWorker = (): void => {
   });
 
   child.on('exit', code => {
+    // Reload replaces the worker synchronously. Only the current child needs recovery.
     if (worker !== child) return;
     worker = null;
     workerPort = null;
     console.log(`[proxy] Worker exited (code ${code ?? 'null'})`);
-
-    // An intentional teardown (reload or proxy shutdown) handles its own
-    // respawn. An unexpected exit is a worker crash — respawn so the dev
-    // server self-heals instead of leaving the proxy serving 503s.
-    if (intentionalWorkerKill) {
-      intentionalWorkerKill = false;
-      return;
-    }
 
     const now = Date.now();
     recentCrashTimes = recentCrashTimes.filter(t => now - t < CRASH_LOOP_WINDOW_MS);
@@ -855,27 +846,27 @@ httpServer.listen(PROXY_PORT, '127.0.0.1', () => {
   startWorker();
 });
 
-// Watch dist/ for .js file changes (excluding dev-proxy.js itself) and restart
-// the worker, debounced to handle tsc writing multiple files in one compilation.
-watch(DIST_DIR, { recursive: true }, (_event, filename) => {
-  if (typeof filename === 'string' && filename.endsWith('.js') && filename !== 'dev-proxy.js') {
+// Changes to the shared workspace can leave the server's emitted JS unchanged.
+// Debounce both directories together so a single compilation reloads once.
+const sharedDist = dirname(fileURLToPath(import.meta.resolve('@opentabs-dev/shared')));
+for (const directory of [DIST_DIR, sharedDist]) {
+  watch(directory, { recursive: true }, (_event, filename) => {
+    if (!filename?.endsWith('.js') || filename === 'dev-proxy.js') return;
     if (debounceTimer !== null) clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => {
       debounceTimer = null;
       console.log('[proxy] Code change detected, restarting worker...');
       startWorker();
     }, DEBOUNCE_MS);
-  }
-});
+  });
+}
 
 // Graceful shutdown: kill the worker when the proxy exits.
 process.on('SIGTERM', () => {
-  intentionalWorkerKill = true;
   worker?.kill('SIGTERM');
   process.exit(0);
 });
 process.on('SIGINT', () => {
-  intentionalWorkerKill = true;
   worker?.kill('SIGTERM');
   process.exit(0);
 });

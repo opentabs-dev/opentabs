@@ -5,7 +5,7 @@
  * With `--watch`, rebuilds automatically when tsc output in `dist/` changes.
  */
 
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import type { FSWatcher } from 'node:fs';
 import { mkdirSync, readFileSync, rmSync, statSync, watch, writeFileSync } from 'node:fs';
@@ -44,12 +44,6 @@ import {
 } from '../validate-icon.js';
 
 const DEBOUNCE_MS = 100;
-
-// Monotonically increasing counter used to cache-bust ESM imports in watch mode.
-// Each rebuild uses a unique query string (?t=N) so Node.js never returns a cached
-// module from a previous build. The cache grows by one entry per rebuild, which is
-// acceptable for a dev-only watch loop bounded by developer activity.
-let pluginCacheKey = 0;
 
 /** Write config atomically with restrictive permissions via the shared helper. */
 const atomicWriteConfig = (configPath: string, content: string): Promise<void> =>
@@ -1221,15 +1215,9 @@ const runBuild = async (projectDir: string): Promise<void> => {
     }
   }
 
-  // Step 2: Dynamically import the plugin module (cache-bust for watch mode rebuilds)
-  // Increment the counter before each import to guarantee a unique query string (?t=N)
-  // that Node.js has never seen before, ensuring it reads the rebuilt file from disk.
-  // pathToFileURL converts the absolute path to a file:// URL, which is required on
-  // Windows where bare paths like C:\... are not valid ESM specifiers.
-  pluginCacheKey++;
+  // Load the compiled module so the manifest reflects the TypeScript output.
   console.log(pc.dim('Loading plugin module...'));
-  const entryUrl = `${pathToFileURL(entryPoint).href}?t=${String(pluginCacheKey)}`;
-  const mod = (await import(entryUrl)) as {
+  const mod = (await import(pathToFileURL(entryPoint).href)) as {
     default?: OpenTabsPlugin;
   };
   const defaultExport = mod.default;
@@ -1421,13 +1409,21 @@ const handleBuild = async (options: { watch?: boolean }): Promise<void> => {
     console.log('');
     console.log(pc.dim(`[${formatTimestamp()}] Change detected, rebuilding...`));
     try {
-      await runBuild(projectDir);
-      // Notify server after each successful rebuild in watch mode
-      try {
-        await notifyServer();
-      } catch {
-        // Notification failures are non-fatal
-      }
+      // A fresh process loads the entire ESM dependency graph, including
+      // tool modules imported by the entry point. The CLI also notifies the server.
+      await new Promise<void>((resolveBuild, rejectBuild) => {
+        const child = spawn(process.execPath, [join(import.meta.dirname, '..', 'cli.js'), 'build'], {
+          cwd: projectDir,
+          env: { ...process.env, OPENTABS_SKIP_REGISTER: '1' },
+          stdio: 'inherit',
+          windowsHide: true,
+        });
+        child.once('error', rejectBuild);
+        child.once('close', code => {
+          if (code === 0) resolveBuild();
+          else rejectBuild(new Error(`Plugin build exited with code ${code}`));
+        });
+      });
     } catch (err: unknown) {
       console.error(pc.red(`[${formatTimestamp()}] Rebuild failed: ${toErrorMessage(err)}`));
     } finally {
