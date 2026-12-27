@@ -1,51 +1,14 @@
-/**
- * Bundle the background service worker and offscreen document.
- *
- * Chrome extension module service workers cannot resolve bare module specifiers
- * (e.g., '@opentabs-dev/shared'). The tsc build emits these as-is, so a
- * bundling step is needed to resolve them into self-contained files.
- *
- * Runs AFTER tsc (which produces dist/ with type-checked JS) and BEFORE the
- * extension is loaded into Chrome. Each entry point is bundled into its
- * original dist/ location, overwriting the tsc output.
- *
- * Because the bundle overwrites the tsc-emitted entry points, subsequent
- * incremental `tsc --build` runs may skip re-emitting them (the source files
- * haven't changed, even though the on-disk output was replaced by a bundle).
- * To guarantee esbuild always receives fresh tsc output with resolvable
- * imports, we delete the entry points and the tsbuildinfo, then re-run
- * `tsc --build` for this project before bundling.
- */
-
-import { execSync } from 'node:child_process';
-import { readFileSync, unlinkSync } from 'node:fs';
+/** Bundle the service worker and offscreen document directly from TypeScript. */
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Plugin } from 'esbuild';
-import { build } from 'esbuild';
+import { build, type Plugin } from 'esbuild';
 import { DEV_RELOAD_PORT } from '../../scripts/dev-reload-constants.ts';
 
 const base = import.meta.dirname;
-
-const bgPath = join(base, 'dist/background.js');
-const offscreenPath = join(base, 'dist/offscreen/index.js');
-const tsbuildinfo = join(base, 'tsconfig.tsbuildinfo');
-
 const entries = [
-  { entrypoint: bgPath, outfile: bgPath, label: 'background' },
-  { entrypoint: offscreenPath, outfile: offscreenPath, label: 'offscreen' },
+  { entry: 'background', label: 'background' },
+  { entry: 'offscreen/index', label: 'offscreen' },
 ];
-
-// Delete stale bundle artifacts and tsbuildinfo so tsc re-emits fresh entry
-// points with resolvable import statements for esbuild to bundle.
-for (const f of [bgPath, offscreenPath, tsbuildinfo]) {
-  try {
-    unlinkSync(f);
-  } catch {
-    // File may not exist on first build — ignore
-  }
-}
-execSync('npx tsc --build', { cwd: base, stdio: 'inherit' });
-
 const isDev = process.env.OPENTABS_DEV === '1';
 
 // In dev mode, prepend the dev reload WebSocket client to the background bundle.
@@ -82,39 +45,17 @@ const stubNodeBuiltins: Plugin = {
   },
 };
 
-let failed = false;
-
-for (const { entrypoint, outfile, label } of entries) {
-  try {
-    // Only inject the dev reload client into the background bundle — the
-    // offscreen document does not need its own reload client since it is
-    // destroyed when the extension reloads.
-    const banner = label === 'background' && devBgBanner ? { js: devBgBanner } : undefined;
-
-    // Bundling resolves bare specifiers (e.g., @opentabs-dev/shared) and
-    // relative imports into a single self-contained file.
-    // chrome.* APIs are globals — they don't need to be imported/resolved.
+await Promise.all(
+  entries.map(async ({ entry, label }) => {
     await build({
-      entryPoints: [entrypoint],
-      outfile,
+      entryPoints: [join(base, 'src', `${entry}.ts`)],
+      outfile: join(base, 'dist', `${entry}.js`),
       bundle: true,
       platform: 'browser',
       format: 'esm',
-      minify: false,
-      // Write directly to the exact output path, overwriting the tsc-produced file.
-      allowOverwrite: true,
-      banner,
+      banner: label === 'background' && devBgBanner ? { js: devBgBanner } : undefined,
       plugins: [stubNodeBuiltins],
     });
-
     console.log(`[opentabs:build:${label}] Bundled successfully`);
-  } catch (error: unknown) {
-    console.error(`[opentabs:build:${label}] Bundle failed:`);
-    console.error(error);
-    failed = true;
-  }
-}
-
-if (failed) {
-  process.exit(1);
-}
+  }),
+);

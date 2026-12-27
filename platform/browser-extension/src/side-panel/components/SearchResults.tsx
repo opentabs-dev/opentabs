@@ -33,7 +33,7 @@ interface SearchResultsProps {
 }
 
 const SectionHeader = ({ children }: { children: ReactNode }) => (
-  <div className="mb-1.5 font-head text-[10px] text-muted-foreground uppercase tracking-widest">{children}</div>
+  <div className="font-head text-muted-foreground mb-1.5 text-[10px] tracking-widest uppercase">{children}</div>
 );
 
 /** Returns true if a browser tool matches the search filter */
@@ -131,7 +131,7 @@ const SearchResults = ({
         ) : npmSearchError ? (
           <div className="py-4 text-center">
             <p className="font-head text-muted-foreground text-sm">Search unavailable</p>
-            <p className="mt-1 text-muted-foreground text-xs">
+            <p className="text-muted-foreground mt-1 text-xs">
               Could not reach the npm registry. Check your internet connection.
             </p>
           </div>
@@ -158,7 +158,7 @@ const SearchResults = ({
       {showNoResults && (
         <Empty className="border-muted">
           <Empty.Content>
-            <Empty.Icon className="h-10 w-10 text-muted-foreground" />
+            <Empty.Icon className="text-muted-foreground h-10 w-10" />
             <Empty.Title className="text-base">No plugins found</Empty.Title>
             <Empty.Separator />
             <Empty.Description className="text-xs">

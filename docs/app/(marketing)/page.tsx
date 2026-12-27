@@ -102,12 +102,12 @@ export default function Home() {
       {/* ── Hero ──────────────────────────────────────────── */}
       <section className="container mx-auto max-w-6xl px-4 pt-14 pb-8 lg:px-0 lg:pt-20 lg:pb-10">
         <div className="mx-auto max-w-3xl text-center">
-          <Text as="h1" className="mb-6 text-5xl text-foreground lg:text-6xl">
+          <Text as="h1" className="text-foreground mb-6 text-5xl lg:text-6xl">
             Every web app
             <br />
             is an API
           </Text>
-          <p className="mx-auto mb-10 max-w-xl text-muted-foreground text-sm leading-relaxed">
+          <p className="text-muted-foreground mx-auto mb-10 max-w-xl text-sm leading-relaxed">
             Web apps already have internal APIs — the same ones their frontends use. OpenTabs reverse-engineered them
             and exposed them as{' '}
             <Link href="https://modelcontextprotocol.io/" target="_blank" className="underline underline-offset-4">
@@ -138,14 +138,14 @@ export default function Home() {
 
       {/* ── Install ───────────────────────────────────────── */}
       <section className="container mx-auto max-w-2xl px-4 pb-12 lg:px-0">
-        <div className="border-2 border-foreground bg-card p-4 font-mono text-sm">
+        <div className="border-foreground bg-card border-2 p-4 font-mono text-sm">
           <span className="text-muted-foreground">$</span> npm install -g @opentabs-dev/cli && opentabs start
         </div>
       </section>
 
       {/* ── Works With ─────────────────────────────────────── */}
       <section className="container mx-auto max-w-2xl px-4 pb-16 lg:px-0">
-        <p className="mb-4 text-center text-muted-foreground text-xs uppercase tracking-widest">Works with</p>
+        <p className="text-muted-foreground mb-4 text-center text-xs tracking-widest uppercase">Works with</p>
         <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
           {[
             { name: 'Claude Code', href: 'https://github.com/anthropics/claude-code' },
@@ -158,19 +158,19 @@ export default function Home() {
               href={client.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 text-muted-foreground text-sm transition-colors hover:text-foreground">
+              className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm transition-colors">
               <TerminalIcon size={14} />
               <span>{client.name}</span>
             </a>
           ))}
         </div>
-        <p className="mt-3 text-center text-muted-foreground text-xs">
+        <p className="text-muted-foreground mt-3 text-center text-xs">
           And any MCP client that supports Streamable HTTP.
         </p>
       </section>
 
       {/* ── Plugin Grid ───────────────────────────────────── */}
-      <section className="container mx-auto max-w-6xl border-foreground border-t-2 px-4 py-20 lg:px-0">
+      <section className="border-foreground container mx-auto max-w-6xl border-t-2 px-4 py-20 lg:px-0">
         <div className="mb-12 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <Text as="h2" className="mb-2 text-3xl">
@@ -188,13 +188,13 @@ export default function Home() {
           {plugins.map(plugin => (
             <div
               key={plugin.name}
-              className="flex flex-col items-center gap-2 border-2 border-foreground px-4 py-4 text-sm transition-colors hover:bg-primary/10">
+              className="border-foreground hover:bg-primary/10 flex flex-col items-center gap-2 border-2 px-4 py-4 text-sm transition-colors">
               <plugin.icon size={20} className="text-muted-foreground" />
-              <span className="font-medium text-foreground">{plugin.name}</span>
+              <span className="text-foreground font-medium">{plugin.name}</span>
             </div>
           ))}
         </div>
-        <p className="mt-6 text-center text-muted-foreground text-sm">
+        <p className="text-muted-foreground mt-6 text-center text-sm">
           And 90+ more — messaging, DevOps, finance, shopping, streaming, and beyond.{' '}
           <Link href={`${GITHUB_URL}/tree/main/plugins`} target="_blank" className="underline underline-offset-4">
             Browse all plugins
@@ -203,22 +203,22 @@ export default function Home() {
       </section>
 
       {/* ── How It Works ──────────────────────────────────── */}
-      <section className="container mx-auto max-w-6xl border-foreground border-t-2 px-4 py-20 lg:px-0">
+      <section className="border-foreground container mx-auto max-w-6xl border-t-2 px-4 py-20 lg:px-0">
         <Text as="h2" className="mb-4 text-3xl">
           How it works
         </Text>
-        <p className="mb-12 max-w-xl text-muted-foreground">
+        <p className="text-muted-foreground mb-12 max-w-xl">
           OpenTabs is a Chrome extension and MCP server. Your AI agent sends a tool call, it gets routed to the right
           browser tab, and the action happens on the real web app.
         </p>
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
           {steps.map(item => (
             <div key={item.step} className="flex gap-5">
-              <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center border-2 border-foreground bg-primary font-bold text-foreground text-sm">
+              <span className="border-foreground bg-primary text-foreground flex h-10 w-10 flex-shrink-0 items-center justify-center border-2 text-sm font-bold">
                 {item.step}
               </span>
               <div>
-                <p className="mb-2 font-bold text-foreground">{item.title}</p>
+                <p className="text-foreground mb-2 font-bold">{item.title}</p>
                 <p className="text-muted-foreground text-sm leading-relaxed">{item.description}</p>
               </div>
             </div>
@@ -227,24 +227,24 @@ export default function Home() {
       </section>
 
       {/* ── Build or Install ──────────────────────────────── */}
-      <section className="container mx-auto max-w-6xl border-foreground border-t-2 px-4 py-20 lg:px-0">
+      <section className="border-foreground container mx-auto max-w-6xl border-t-2 px-4 py-20 lg:px-0">
         <Text as="h2" className="mb-12 text-3xl">
           Get plugins
         </Text>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Build */}
-          <div className="border-4 border-foreground p-8">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center border-2 border-foreground bg-primary">
+          <div className="border-foreground border-4 p-8">
+            <div className="border-foreground bg-primary mb-4 flex h-12 w-12 items-center justify-center border-2">
               <SparklesIcon size={24} />
             </div>
             <Text as="h3" className="mb-3 text-xl">
               Point your AI at any website
             </Text>
-            <p className="mb-4 text-muted-foreground text-sm leading-relaxed">
+            <p className="text-muted-foreground mb-4 text-sm leading-relaxed">
               It analyzes the page, discovers the APIs, scaffolds the code, and registers the plugin. Most of the
               plugins in this repo were built by AI in minutes.
             </p>
-            <p className="mb-6 text-muted-foreground text-sm leading-relaxed">
+            <p className="text-muted-foreground mb-6 text-sm leading-relaxed">
               A{' '}
               <Link
                 href={`${GITHUB_URL}/tree/main/.claude/skills/build-plugin`}
@@ -255,26 +255,26 @@ export default function Home() {
               teaches AI agents the process — and gets better with every plugin built. Publish yours or keep it local
               for internal tools.
             </p>
-            <Link href="/docs/guides/plugin-development" className="font-medium text-sm underline underline-offset-4">
+            <Link href="/docs/guides/plugin-development" className="text-sm font-medium underline underline-offset-4">
               Plugin development guide
             </Link>
           </div>
 
           {/* Install */}
-          <div className="border-4 border-foreground p-8">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center border-2 border-foreground bg-primary">
+          <div className="border-foreground border-4 p-8">
+            <div className="border-foreground bg-primary mb-4 flex h-12 w-12 items-center justify-center border-2">
               <PackageIcon size={24} />
             </div>
             <Text as="h3" className="mb-3 text-xl">
               Install from npm
             </Text>
-            <p className="mb-6 text-muted-foreground text-sm leading-relaxed">
+            <p className="text-muted-foreground mb-6 text-sm leading-relaxed">
               100+ plugins ready to go. Install globally and the server picks them up automatically.
             </p>
-            <div className="mb-6 border-2 border-foreground bg-card p-3 font-mono text-sm">
+            <div className="border-foreground bg-card mb-6 border-2 p-3 font-mono text-sm">
               <span className="text-muted-foreground">$</span> opentabs plugin install slack
             </div>
-            <Link href="/docs/quick-start" className="font-medium text-sm underline underline-offset-4">
+            <Link href="/docs/quick-start" className="text-sm font-medium underline underline-offset-4">
               Quick start
             </Link>
           </div>
@@ -282,7 +282,7 @@ export default function Home() {
       </section>
 
       {/* ── Security ──────────────────────────────────────── */}
-      <section className="container mx-auto max-w-6xl border-foreground border-t-2 px-4 py-20 lg:px-0">
+      <section className="border-foreground container mx-auto max-w-6xl border-t-2 px-4 py-20 lg:px-0">
         <div className="mb-12 max-w-xl">
           <Text as="h2" className="mb-4 text-3xl">
             Safe by default
@@ -295,17 +295,17 @@ export default function Home() {
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           {securityPoints.map(point => (
             <div key={point.title} className="flex gap-4">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center border-2 border-foreground">
+              <div className="border-foreground flex h-10 w-10 flex-shrink-0 items-center justify-center border-2">
                 <point.icon size={18} />
               </div>
               <div>
-                <p className="mb-1 font-bold text-foreground text-sm">{point.title}</p>
+                <p className="text-foreground mb-1 text-sm font-bold">{point.title}</p>
                 <p className="text-muted-foreground text-sm leading-relaxed">{point.description}</p>
               </div>
             </div>
           ))}
         </div>
-        <p className="mt-8 text-muted-foreground text-sm">
+        <p className="text-muted-foreground mt-8 text-sm">
           Runs locally. No cloud. No telemetry. The code is open source —{' '}
           <Link href={GITHUB_URL} target="_blank" className="underline underline-offset-4">
             read it
@@ -315,16 +315,16 @@ export default function Home() {
       </section>
 
       {/* ── FAQ ──────────────────────────────────────────── */}
-      <section className="container mx-auto max-w-6xl border-foreground border-t-2 px-4 py-20 lg:px-0">
+      <section className="border-foreground container mx-auto max-w-6xl border-t-2 px-4 py-20 lg:px-0">
         <Text as="h2" className="mb-12 text-3xl">
           FAQ
         </Text>
         <div className="space-y-10">
           <div>
-            <p className="mb-3 font-bold text-foreground">
+            <p className="text-foreground mb-3 font-bold">
               How is this different from browser automation (Playwright, Stagehand, Browser-Use)?
             </p>
-            <p className="max-w-3xl text-muted-foreground text-sm leading-relaxed">
+            <p className="text-muted-foreground max-w-3xl text-sm leading-relaxed">
               Browser automation simulates what a human would do — click, type, read the screen. Works on any site out
               of the box, but the cost is speed, tokens, and the knowledge stays trapped in that one session. OpenTabs
               plugins call the web app&apos;s internal APIs directly. A send-message tool isn&apos;t clicking a text box
@@ -333,8 +333,8 @@ export default function Home() {
             </p>
           </div>
           <div>
-            <p className="mb-3 font-bold text-foreground">What about Chrome&apos;s WebMCP?</p>
-            <p className="max-w-3xl text-muted-foreground text-sm leading-relaxed">
+            <p className="text-foreground mb-3 font-bold">What about Chrome&apos;s WebMCP?</p>
+            <p className="text-muted-foreground max-w-3xl text-sm leading-relaxed">
               <Link
                 href="https://developer.chrome.com/blog/webmcp-epp"
                 target="_blank"
@@ -348,8 +348,8 @@ export default function Home() {
             </p>
           </div>
           <div>
-            <p className="mb-3 font-bold text-foreground">2,000 tools? Won&apos;t that blow up my context window?</p>
-            <p className="max-w-3xl text-muted-foreground text-sm leading-relaxed">
+            <p className="text-foreground mb-3 font-bold">2,000 tools? Won&apos;t that blow up my context window?</p>
+            <p className="text-muted-foreground max-w-3xl text-sm leading-relaxed">
               No. OpenTabs has three connection modes — pick the one that fits.{' '}
               <strong className="text-foreground">Full MCP</strong> gives you everything upfront.{' '}
               <strong className="text-foreground">Gateway</strong> exposes 2 meta-tools and lets your AI discover the
@@ -362,8 +362,8 @@ export default function Home() {
             </p>
           </div>
           <div>
-            <p className="mb-3 font-bold text-foreground">Why not just use official MCP servers?</p>
-            <p className="max-w-3xl text-muted-foreground text-sm leading-relaxed">
+            <p className="text-foreground mb-3 font-bold">Why not just use official MCP servers?</p>
+            <p className="text-muted-foreground max-w-3xl text-sm leading-relaxed">
               If one works well for you, use it. OpenTabs started for apps that don&apos;t have MCP support. Along the
               way, I noticed: setting up separate API keys for each service adds up, public APIs sometimes have stricter
               rate limits, and the web app is always the superset. I see OpenTabs and official servers as complementary
@@ -375,9 +375,9 @@ export default function Home() {
 
       {/* ── CTA ───────────────────────────────────────────── */}
       <section className="container mx-auto my-24 max-w-6xl px-4 lg:px-0">
-        <div className="flex flex-col items-center justify-between gap-8 border-4 border-foreground bg-primary px-8 py-14 lg:flex-row">
+        <div className="border-foreground bg-primary flex flex-col items-center justify-between gap-8 border-4 px-8 py-14 lg:flex-row">
           <div>
-            <Text as="h2" className="mb-2 text-foreground">
+            <Text as="h2" className="text-foreground mb-2">
               Ready to try it?
             </Text>
             <p className="text-foreground/70">

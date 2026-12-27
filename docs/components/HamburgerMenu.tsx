@@ -44,7 +44,7 @@ export default function HamburgerMenu() {
           role="button"
           tabIndex={0}
           aria-label="Close menu"
-          className="fixed inset-0 h-screen w-full bg-foreground/50"
+          className="bg-foreground/50 fixed inset-0 h-screen w-full"
           onClick={close}
           onKeyDown={e => {
             if (e.key === 'Enter' || e.key === ' ') close();

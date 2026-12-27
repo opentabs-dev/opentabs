@@ -13,12 +13,12 @@ export default function TopNav() {
   const { isDarkMode, toggleDarkMode } = useTheme();
 
   return (
-    <nav className="sticky top-0 right-0 z-50 w-full border-b-2 bg-background">
+    <nav className="bg-background sticky top-0 right-0 z-50 w-full border-b-2">
       <div className="container mx-auto max-w-6xl px-4 lg:px-0">
         <div className="flex h-16 items-center justify-between">
           {/* Logo Section */}
           <div className="shrink-0">
-            <Link href="/" className="flex items-center gap-2 font-head text-2xl">
+            <Link href="/" className="font-head flex items-center gap-2 text-2xl">
               <Image src="/icon.svg" alt="OpenTabs logo" width={36} height={36} />
               <span className="text-foreground">OpenTabs</span>
             </Link>

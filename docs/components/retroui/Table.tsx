@@ -32,7 +32,7 @@ const TableFooter = React.forwardRef<HTMLTableSectionElement, React.HTMLAttribut
   ({ className, ...props }, ref) => (
     <tfoot
       ref={ref}
-      className={cn('border-t bg-accent font-medium text-accent-foreground [&>tr]:last:border-b-0', className)}
+      className={cn('bg-accent text-accent-foreground border-t font-medium [&>tr]:last:border-b-0', className)}
       {...props}
     />
   ),
@@ -44,7 +44,7 @@ const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTML
     <tr
       ref={ref}
       className={cn(
-        'border-b transition-colors hover:bg-primary/50 hover:text-primary-foreground data-[state=selected]:bg-muted',
+        'hover:bg-primary/50 hover:text-primary-foreground data-[state=selected]:bg-muted border-b transition-colors',
         className,
       )}
       {...props}
@@ -58,7 +58,7 @@ const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<
     <th
       ref={ref}
       className={cn(
-        'h-10 px-4 text-left align-middle font-medium text-primary-foreground md:h-12 [&:has([role=checkbox])]:pr-0',
+        'text-primary-foreground h-10 px-4 text-left align-middle font-medium md:h-12 [&:has([role=checkbox])]:pr-0',
         className,
       )}
       {...props}
@@ -76,7 +76,7 @@ TableCell.displayName = 'TableCell';
 
 const TableCaption = React.forwardRef<HTMLTableCaptionElement, React.HTMLAttributes<HTMLTableCaptionElement>>(
   ({ className, ...props }, ref) => (
-    <caption ref={ref} className={cn('my-2 text-muted-foreground text-sm', className)} {...props} />
+    <caption ref={ref} className={cn('text-muted-foreground my-2 text-sm', className)} {...props} />
   ),
 );
 TableCaption.displayName = 'TableCaption';

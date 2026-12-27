@@ -53,19 +53,19 @@ const AllStates: Story = {
   render: () => (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        <span className="w-16 font-mono text-foreground text-xs">Off:</span>
+        <span className="text-foreground w-16 font-mono text-xs">Off:</span>
         <PermissionSelect value="off" onValueChange={() => {}} disabled={false} ariaLabel="Off permission" />
       </div>
       <div className="flex items-center gap-2">
-        <span className="w-16 font-mono text-foreground text-xs">Ask:</span>
+        <span className="text-foreground w-16 font-mono text-xs">Ask:</span>
         <PermissionSelect value="ask" onValueChange={() => {}} disabled={false} ariaLabel="Ask permission" />
       </div>
       <div className="flex items-center gap-2">
-        <span className="w-16 font-mono text-foreground text-xs">Auto:</span>
+        <span className="text-foreground w-16 font-mono text-xs">Auto:</span>
         <PermissionSelect value="auto" onValueChange={() => {}} disabled={false} ariaLabel="Auto permission" />
       </div>
       <div className="flex items-center gap-2">
-        <span className="w-16 font-mono text-foreground text-xs">Disabled:</span>
+        <span className="text-foreground w-16 font-mono text-xs">Disabled:</span>
         <PermissionSelect value="ask" onValueChange={() => {}} disabled ariaLabel="Disabled permission" />
       </div>
     </div>

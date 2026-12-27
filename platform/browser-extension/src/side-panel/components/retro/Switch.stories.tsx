@@ -16,7 +16,7 @@ const InteractiveDemo = () => {
   return (
     <div className="flex items-center gap-3">
       <Switch checked={checked} onCheckedChange={setChecked} />
-      <span className="font-sans text-foreground text-sm">{checked ? 'On' : 'Off'}</span>
+      <span className="text-foreground font-sans text-sm">{checked ? 'On' : 'Off'}</span>
     </div>
   );
 };

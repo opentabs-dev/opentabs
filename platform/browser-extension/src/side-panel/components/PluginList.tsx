@@ -221,7 +221,7 @@ const PluginList = ({
     return (
       <Empty className="border-muted">
         <Empty.Content>
-          <Empty.Icon className="h-10 w-10 text-muted-foreground" />
+          <Empty.Icon className="text-muted-foreground h-10 w-10" />
           <Empty.Title className="text-base">No tools matching &ldquo;{toolFilter}&rdquo;</Empty.Title>
           <Empty.Separator />
           <Empty.Description className="text-xs">
@@ -278,7 +278,7 @@ const PluginList = ({
           )}
           {labelMounted && (
             <div
-              className={`px-3 pt-3 pb-1 font-mono text-[10px] text-muted-foreground uppercase tracking-widest transition-opacity duration-200 ${labelVisible ? 'opacity-100' : 'opacity-0'}`}>
+              className={`text-muted-foreground px-3 pt-3 pb-1 font-mono text-[10px] tracking-widest uppercase transition-opacity duration-200 ${labelVisible ? 'opacity-100' : 'opacity-0'}`}>
               NOT CONNECTED
             </div>
           )}

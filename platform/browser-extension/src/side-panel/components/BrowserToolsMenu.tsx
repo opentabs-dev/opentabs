@@ -77,11 +77,11 @@ const BrowserToolsMenu = ({
         <Menu.Trigger asChild>
           <button
             type="button"
-            className="relative flex h-6 w-6 items-center justify-center rounded hover:bg-muted/50"
+            className="hover:bg-muted/50 relative flex h-6 w-6 items-center justify-center rounded"
             aria-label="Browser tools options">
             <MoreHorizontal className="h-4 w-4" />
             {serverUpdate && (
-              <div className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full border border-border bg-primary" />
+              <div className="border-border bg-primary absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full border" />
             )}
           </button>
         </Menu.Trigger>

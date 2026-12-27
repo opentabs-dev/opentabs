@@ -8,7 +8,7 @@ import { ToolRow } from './ToolRow';
 const meta: Meta<typeof ToolRow> = {
   title: 'Components/ToolRow',
   component: ToolRow,
-  decorators: [Story => <div className="w-80 rounded border-2 border-border">{Story()}</div>],
+  decorators: [Story => <div className="border-border w-80 rounded border-2">{Story()}</div>],
 };
 
 type Story = StoryObj<typeof ToolRow>;
@@ -180,7 +180,7 @@ const ThemePair: Story = {
   render: () => (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <span className="font-mono text-muted-foreground text-xs">Light</span>
+        <span className="text-muted-foreground font-mono text-xs">Light</span>
         <div style={lightVars}>
           <ToolRow
             name="send_message"
@@ -194,7 +194,7 @@ const ThemePair: Story = {
         </div>
       </div>
       <div className="flex flex-col gap-1">
-        <span className="font-mono text-muted-foreground text-xs">Dark</span>
+        <span className="text-muted-foreground font-mono text-xs">Dark</span>
         <div style={darkVars}>
           <ToolRow
             name="send_message"

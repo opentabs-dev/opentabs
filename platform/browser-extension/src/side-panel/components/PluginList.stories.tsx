@@ -153,7 +153,7 @@ const NoFilterMatch: Story = {
 const EmptyDemo = () => (
   <div>
     <PluginList plugins={[]} failedPlugins={[]} activeTools={new Set()} setPlugins={() => undefined} toolFilter="" />
-    <p className="mt-2 font-mono text-muted-foreground text-xs">
+    <p className="text-muted-foreground mt-2 font-mono text-xs">
       No plugins installed — PluginList renders nothing (expected behavior).
     </p>
   </div>

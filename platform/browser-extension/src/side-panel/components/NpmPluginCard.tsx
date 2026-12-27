@@ -16,7 +16,7 @@ const NpmPluginCard = ({ plugin, installing, error, onInstall }: NpmPluginCardPr
   const displayName = plugin.displayName;
 
   return (
-    <div className="space-y-2 rounded border-2 border-border bg-card p-3 shadow-md transition-all hover:shadow-sm">
+    <div className="border-border bg-card space-y-2 rounded border-2 p-3 shadow-md transition-all hover:shadow-sm">
       {/* Header row: icon | name+meta | install button */}
       <div className="flex items-center gap-2">
         <PluginIcon
@@ -35,7 +35,7 @@ const NpmPluginCard = ({ plugin, installing, error, onInstall }: NpmPluginCardPr
               href={`https://www.npmjs.com/package/${plugin.name}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="truncate font-head text-foreground text-sm hover:underline"
+              className="font-head text-foreground truncate text-sm hover:underline"
               onClick={e => e.stopPropagation()}>
               {displayName}
             </a>
@@ -43,7 +43,7 @@ const NpmPluginCard = ({ plugin, installing, error, onInstall }: NpmPluginCardPr
               {plugin.version}
             </Badge>
           </div>
-          <span className="truncate font-sans text-muted-foreground text-xs">{plugin.author}</span>
+          <span className="text-muted-foreground truncate font-sans text-xs">{plugin.author}</span>
         </div>
         <Button size="sm" variant="default" disabled={installing} onClick={onInstall} className="shrink-0">
           {installing ? <Loader size="sm" /> : 'Install'}
@@ -51,7 +51,7 @@ const NpmPluginCard = ({ plugin, installing, error, onInstall }: NpmPluginCardPr
       </div>
 
       {/* Description */}
-      <p className="line-clamp-2 text-muted-foreground text-xs">{plugin.description}</p>
+      <p className="text-muted-foreground line-clamp-2 text-xs">{plugin.description}</p>
 
       {/* Error */}
       {error && (

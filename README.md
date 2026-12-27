@@ -42,7 +42,7 @@ Works with any [MCP](https://modelcontextprotocol.io/) client. Don't want MCP? U
 
 ## Quick Start
 
-Requires [Node.js](https://nodejs.org/) 22+ and Chrome.
+Requires [Node.js](https://nodejs.org/) 22.22+ and Chrome.
 
 ```bash
 npm install -g @opentabs-dev/cli

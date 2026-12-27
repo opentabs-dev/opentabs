@@ -34,7 +34,7 @@ const createTestServer = (
 ): Promise<{ port: number; close: () => Promise<void> }> =>
   new Promise(resolve => {
     const server = createServer(handler);
-    server.listen(0, () => {
+    server.listen(0, '127.0.0.1', () => {
       const addr = server.address() as { port: number };
       resolve({
         port: addr.port,
@@ -967,7 +967,7 @@ const createWsUpgradeServer = (
       // The probe closes after onopen; the raw server does not speak WebSocket
       // framing, so force-destroy lingering sockets at teardown.
     });
-    server.listen(0, () => {
+    server.listen(0, '127.0.0.1', () => {
       const addr = server.address() as { port: number };
       resolve({
         port: addr.port,
@@ -993,7 +993,7 @@ describe('checkWsHandshake', () => {
     const srv = await createWsUpgradeServer('accept');
     try {
       const result = await checkWsHandshake(srv.port, 'test-secret');
-      expect(result.ok).toBe(true);
+      expect(result.ok, result.detail).toBe(true);
       expect(result.label).toBe('WebSocket handshake');
       expect(result.detail).toContain('authenticated');
     } finally {

@@ -31,17 +31,17 @@ const Footer = () => (
           <Text as="h4" className="mb-4">
             OpenTabs
           </Text>
-          <p className="max-w-xs text-muted-foreground text-sm leading-relaxed">
+          <p className="text-muted-foreground max-w-xs text-sm leading-relaxed">
             Your browser is already logged in. Let your AI use it.
           </p>
         </div>
 
         <div>
-          <p className="mb-4 font-bold text-foreground text-sm">Product</p>
+          <p className="text-foreground mb-4 text-sm font-bold">Product</p>
           <ul className="space-y-2">
             {product.map(link => (
               <li key={link.name}>
-                <a href={link.href} className="text-muted-foreground text-sm transition-colors hover:text-foreground">
+                <a href={link.href} className="text-muted-foreground hover:text-foreground text-sm transition-colors">
                   {link.name}
                 </a>
               </li>
@@ -50,11 +50,11 @@ const Footer = () => (
         </div>
 
         <div>
-          <p className="mb-4 font-bold text-foreground text-sm">Developers</p>
+          <p className="text-foreground mb-4 text-sm font-bold">Developers</p>
           <ul className="space-y-2">
             {developers.map(link => (
               <li key={link.name}>
-                <a href={link.href} className="text-muted-foreground text-sm transition-colors hover:text-foreground">
+                <a href={link.href} className="text-muted-foreground hover:text-foreground text-sm transition-colors">
                   {link.name}
                 </a>
               </li>
@@ -63,11 +63,11 @@ const Footer = () => (
         </div>
 
         <div>
-          <p className="mb-4 font-bold text-foreground text-sm">Community</p>
+          <p className="text-foreground mb-4 text-sm font-bold">Community</p>
           <ul className="space-y-2">
             {community.map(link => (
               <li key={link.name}>
-                <a href={link.href} className="text-muted-foreground text-sm transition-colors hover:text-foreground">
+                <a href={link.href} className="text-muted-foreground hover:text-foreground text-sm transition-colors">
                   {link.name}
                 </a>
               </li>

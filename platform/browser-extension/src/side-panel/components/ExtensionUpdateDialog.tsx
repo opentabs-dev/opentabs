@@ -11,7 +11,7 @@ const ExtensionUpdateDialog = ({ open }: ExtensionUpdateDialogProps) => (
     <Dialog.Content
       onInteractOutside={(e: Event) => e.preventDefault()}
       onEscapeKeyDown={(e: Event) => e.preventDefault()}>
-      <div className="flex min-h-10 items-center border-border border-b-2 bg-primary px-4 text-primary-foreground">
+      <div className="border-border bg-primary text-primary-foreground flex min-h-10 items-center border-b-2 px-4">
         <span className="font-head text-sm">Extension Updated</span>
       </div>
       <Dialog.Body>

@@ -72,7 +72,7 @@ const WithSeparator: Story = {
       <Select.Content>
         <Select.Item value="apple">Apple</Select.Item>
         <Select.Item value="banana">Banana</Select.Item>
-        <Select.Separator className="my-1 h-px bg-border" />
+        <Select.Separator className="bg-border my-1 h-px" />
         <Select.Item value="carrot">Carrot</Select.Item>
         <Select.Item value="spinach">Spinach</Select.Item>
       </Select.Content>
@@ -94,7 +94,7 @@ const InteractiveDemo = () => {
           <Select.Item value="cherry">Cherry</Select.Item>
         </Select.Content>
       </Select>
-      <span className="font-sans text-foreground text-sm">{value || 'None selected'}</span>
+      <span className="text-foreground font-sans text-sm">{value || 'None selected'}</span>
     </div>
   );
 };

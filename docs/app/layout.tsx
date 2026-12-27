@@ -64,7 +64,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <div className="bg-background text-foreground">
             <a
               href="#main-content"
-              className="sr-only bg-primary text-foreground focus:not-sr-only focus:absolute focus:z-[100] focus:p-4 focus:font-bold">
+              className="bg-primary text-foreground sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:p-4 focus:font-bold">
               Skip to main content
             </a>
             <TopNav />

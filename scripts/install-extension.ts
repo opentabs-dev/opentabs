@@ -9,12 +9,11 @@
  */
 
 import { cpSync, mkdirSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
-import { EXTENSION_COPY_EXCLUDE_PATTERN } from '../platform/shared/dist/index.js';
+import { EXTENSION_COPY_EXCLUDE_PATTERN, getExtensionDir } from '../platform/shared/dist/index.js';
 
 const extensionSrc = join(import.meta.dirname, '..', 'platform', 'browser-extension');
-const extensionDest = join(homedir(), '.opentabs', 'extension');
+const extensionDest = getExtensionDir();
 const adaptersDir = join(extensionDest, 'adapters');
 
 cpSync(extensionSrc, extensionDest, {

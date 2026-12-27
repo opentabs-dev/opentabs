@@ -62,7 +62,7 @@ const WithUpdate: Story = {
 const LocalPlugin: Story = {
   render: () => (
     <div>
-      <p className="mb-2 text-muted-foreground text-xs">
+      <p className="text-muted-foreground mb-2 text-xs">
         Local plugin — menu shows &ldquo;Remove&rdquo; instead of &ldquo;Uninstall&rdquo;:
       </p>
       <PluginMenu
@@ -79,7 +79,7 @@ const LocalPlugin: Story = {
 const WithConfirmDialog: Story = {
   render: () => (
     <div>
-      <p className="mb-2 text-muted-foreground text-xs">
+      <p className="text-muted-foreground mb-2 text-xs">
         Open the menu and click Uninstall to see the confirmation dialog:
       </p>
       <PluginMenu
@@ -97,7 +97,7 @@ const UpdateBadge: Story = {
   render: () => (
     <div className="space-y-4">
       <div>
-        <p className="mb-1 text-muted-foreground text-xs">No update — no badge on trigger</p>
+        <p className="text-muted-foreground mb-1 text-xs">No update — no badge on trigger</p>
         <PluginMenu
           plugin={mockNpmPlugin()}
           onUpdate={() => undefined}
@@ -107,7 +107,7 @@ const UpdateBadge: Story = {
         />
       </div>
       <div>
-        <p className="mb-1 text-muted-foreground text-xs">Update available — yellow dot on trigger</p>
+        <p className="text-muted-foreground mb-1 text-xs">Update available — yellow dot on trigger</p>
         <PluginMenu
           plugin={mockNpmPlugin({ update: { latestVersion: '0.2.0', updateCommand: 'npm update slack' } })}
           onUpdate={() => undefined}
@@ -124,7 +124,7 @@ const AllStates: Story = {
   render: () => (
     <div className="space-y-4">
       <div>
-        <p className="mb-1 text-muted-foreground text-xs">Default (no update)</p>
+        <p className="text-muted-foreground mb-1 text-xs">Default (no update)</p>
         <PluginMenu
           plugin={mockNpmPlugin()}
           onUpdate={() => undefined}
@@ -134,7 +134,7 @@ const AllStates: Story = {
         />
       </div>
       <div>
-        <p className="mb-1 text-muted-foreground text-xs">With update available (badge + menu item)</p>
+        <p className="text-muted-foreground mb-1 text-xs">With update available (badge + menu item)</p>
         <PluginMenu
           plugin={mockNpmPlugin({ update: { latestVersion: '0.2.0', updateCommand: 'npm update slack' } })}
           onUpdate={() => undefined}
@@ -144,7 +144,7 @@ const AllStates: Story = {
         />
       </div>
       <div>
-        <p className="mb-1 text-muted-foreground text-xs">Updating (spinner on Update item)</p>
+        <p className="text-muted-foreground mb-1 text-xs">Updating (spinner on Update item)</p>
         <PluginMenu
           plugin={mockNpmPlugin({ update: { latestVersion: '0.2.0', updateCommand: 'npm update slack' } })}
           onUpdate={() => undefined}
@@ -154,7 +154,7 @@ const AllStates: Story = {
         />
       </div>
       <div>
-        <p className="mb-1 text-muted-foreground text-xs">Removing (spinner on Uninstall item)</p>
+        <p className="text-muted-foreground mb-1 text-xs">Removing (spinner on Uninstall item)</p>
         <PluginMenu
           plugin={mockNpmPlugin()}
           onUpdate={() => undefined}
@@ -164,7 +164,7 @@ const AllStates: Story = {
         />
       </div>
       <div>
-        <p className="mb-1 text-muted-foreground text-xs">Local plugin (shows &ldquo;Remove&rdquo;)</p>
+        <p className="text-muted-foreground mb-1 text-xs">Local plugin (shows &ldquo;Remove&rdquo;)</p>
         <PluginMenu
           plugin={mockNpmPlugin({ source: 'local' })}
           onUpdate={() => undefined}

@@ -3,6 +3,7 @@
     "target": "ES2022",
     "module": "ES2022",
     "moduleResolution": "bundler",
+    "paths": { "@opentabs-dev/shared": ["./platform/shared/src/index.ts"] },
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
