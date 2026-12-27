@@ -13,6 +13,7 @@ import {
   cleanupStaleExecFiles,
   deleteExecFile,
   ensureAdaptersDir,
+  ensurePluginArtifacts,
   timeoutRace,
   writeAdapterFile,
   writeExecFile,
@@ -76,15 +77,9 @@ const writeAllAdapterFiles = async (
   await ensureAdaptersDir(state);
 
   const currentPluginNames = new Set(pluginList.map(p => p.name));
-  await cleanupStaleAdapterFiles(currentPluginNames);
+  const inventory = await cleanupStaleAdapterFiles(currentPluginNames);
 
-  const writePromise = Promise.allSettled(
-    pluginList.map(async p => {
-      const adapterFile = await writeAdapterFile(p.name, p.iife, p.iifeSourceMap);
-      const preScriptFile = p.preScript ? await writePreScriptFile(p.name, p.preScript) : undefined;
-      return { adapterFile, preScriptFile };
-    }),
-  );
+  const writePromise = Promise.allSettled(pluginList.map(p => ensurePluginArtifacts(p, inventory)));
   const timeout = timeoutRace<null>(null, ADAPTER_WRITE_TIMEOUT_MS);
   const writeResults = await Promise.race([writePromise, timeout.promise]);
   timeout.cancel();

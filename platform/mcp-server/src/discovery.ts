@@ -37,6 +37,7 @@ const discoverPlugins = async (
   configDir: string,
   pluginSettings?: Record<string, Record<string, unknown>>,
   additionalAllowedDirs?: readonly string[],
+  previous?: PluginRegistry,
 ): Promise<DiscoveryResult> => {
   log.info('Starting plugin discovery...');
 
@@ -141,7 +142,7 @@ const discoverPlugins = async (
   });
 
   // Phase 5: Build immutable registry
-  const registry = buildRegistry(resolved, failures);
+  const registry = buildRegistry(resolved, failures, previous);
 
   for (const plugin of registry.plugins.values()) {
     const toolNames = plugin.tools.map(t => t.name).join(', ');

@@ -240,7 +240,7 @@ const handleIifeChange = async (
     const allPlugins = Array.from(state.registry.plugins.values()).map(p =>
       p.name === pluginName ? updatedPlugin : p,
     );
-    state.registry = buildRegistry(allPlugins, [...state.registry.failures]);
+    state.registry = buildRegistry(allPlugins, state.registry.failures, state.registry);
 
     // Update mtime for polling fallback
     const entry = findEntry(state, pluginDir);
@@ -368,7 +368,7 @@ const handleToolsJsonChange = async (
     const allPlugins = Array.from(state.registry.plugins.values()).map(p =>
       p.name === pluginName ? updatedPlugin : p,
     );
-    state.registry = buildRegistry(allPlugins, [...state.registry.failures]);
+    state.registry = buildRegistry(allPlugins, state.registry.failures, state.registry);
 
     // Update mtimes for polling fallback (both tools.json and IIFE were re-read)
     const entry = findEntry(state, pluginDir);
@@ -411,7 +411,7 @@ const handlePendingPluginChange = async (
   // Filter out the failure entry for this path since it succeeded.
   const updatedPlugins = [...state.registry.plugins.values(), plugin];
   const updatedFailures = state.registry.failures.filter(f => f.path !== pluginDir);
-  state.registry = buildRegistry(updatedPlugins, updatedFailures);
+  state.registry = buildRegistry(updatedPlugins, updatedFailures, state.registry);
 
   // Update mtimes for polling fallback
   const entry = findEntry(state, pluginDir);

@@ -37,6 +37,21 @@ const makePlugin = (overrides: Partial<RegisteredPlugin> = {}): RegisteredPlugin
 });
 
 describe('buildRegistry', () => {
+  test('reuses unchanged validators across rebuilds and invalidates edited and removed inputs', () => {
+    const a = makePlugin({ name: 'first' });
+    const b = makePlugin({ name: 'second' });
+    const original = buildRegistry([a, b], []);
+    const same = buildRegistry([{ ...a, iife: 'new' }, structuredClone(b)], [], original);
+    for (const [name, lookup] of original.toolLookup) expect(same.toolLookup.get(name)).toBe(lookup);
+    const changed = {
+      ...a,
+      tools: a.tools.map(t => ({ ...t, input_schema: { type: 'object', required: ['count'] } })),
+    };
+    const next = buildRegistry([changed], [], same);
+    expect(next.toolLookup.has('second__my_tool')).toBe(false);
+    expect(next.toolLookup.get('first__my_tool')?.validate?.({})).toBe(false);
+    expect(original.toolLookup.get('first__my_tool')?.validate?.({})).toBe(true);
+  });
   test('builds a registry from loaded plugins', () => {
     const plugin = makePlugin();
     const registry = buildRegistry([plugin], []);

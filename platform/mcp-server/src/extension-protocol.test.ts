@@ -1,5 +1,5 @@
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { mkdir, readdir, readFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { WsHandle } from '@opentabs-dev/shared';
@@ -1197,23 +1197,23 @@ describe('writeAllAdapterFiles', () => {
     expect(barContent).toBe('// bar adapter');
   });
 
-  test('works when extensionConnections is empty (no extension connected)', async () => {
+  test('reuses verified files but repairs an edited adapter and missing source map', async () => {
     const state = createState();
-    expect(state.extensionConnections.size).toBe(0);
-
-    state.registry = buildRegistry([makePlugin({ name: 'solo', iife: '// solo iife' })], []);
-
-    const result = await writeAllAdapterFiles(state);
-
-    expect(result.size).toBe(1);
-    expect(result.has('solo')).toBe(true);
-
-    const adaptersDir = join(tmpDir, 'extension', 'adapters');
-    const entries = await readdir(adaptersDir);
-    const soloFile = entries.find(f => f.startsWith('solo-') && f.endsWith('.js'));
-    expect(soloFile).toBeDefined();
-    const content = await readFile(join(adaptersDir, soloFile as string), 'utf-8');
-    expect(content).toBe('// solo iife');
+    state.registry = buildRegistry([makePlugin({ name: 'solo', iife: '// solo', iifeSourceMap: 'map' })], []);
+    const first = await writeAllAdapterFiles(state);
+    const path = first.get('solo')?.adapterFile;
+    if (!path) throw new Error('Expected an installed adapter');
+    const adapter = join(tmpDir, 'extension', path);
+    const map = `${adapter}.map`;
+    const stamps = await Promise.all([stat(adapter), stat(map)]);
+    expect(await writeAllAdapterFiles(state)).toEqual(first);
+    expect((await stat(adapter)).ino).toBe(stamps[0].ino);
+    expect((await stat(map)).ino).toBe(stamps[1].ino);
+    await writeFile(adapter, '// edit');
+    await unlink(map);
+    await writeAllAdapterFiles(state);
+    expect(await readFile(adapter, 'utf8')).toBe('// solo');
+    expect(await readFile(map, 'utf8')).toBe('map');
   });
 
   test('cleans up stale adapter files for removed plugins', async () => {
