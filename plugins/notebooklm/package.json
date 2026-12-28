@@ -4,7 +4,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "version": "0.0.119",
+  "version": "0.0.120",
   "type": "module",
   "main": "dist/adapter.iife.js",
   "keywords": [
