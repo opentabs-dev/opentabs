@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,7 +10,7 @@ import {
   REPOSITORY,
   validateVersion,
 } from './release-packages.ts';
-import { publishDecision } from './release-plan.ts';
+import { publishBatch, publishDecision } from './release-plan.ts';
 
 const target = parseTarget(process.argv[2]);
 const apply = process.argv[3] === '--publish';
@@ -68,13 +68,13 @@ async function inspect({ name, version, directory }: PackageInfo) {
 // Check every package before publishing the first dependency.
 const checked = [];
 for (const candidate of candidates) checked.push(await inspect(candidate));
-for (const { name, version, path, decision } of checked) {
+publishBatch(checked, apply && target === 'plugins', ({ name, version, path, decision }) => {
   if (decision === 'skip') {
     console.log(`Already published with matching integrity: ${name}@${version}`);
-    continue;
+    return;
   }
   console.log(`${apply ? 'Publishing' : 'Previewing'} ${name}@${version}`);
-  execFileSync(
+  const result = spawnSync(
     'npm',
     [
       'publish',
@@ -86,6 +86,12 @@ for (const { name, version, path, decision } of checked) {
       '--ignore-scripts',
       ...(apply ? ['--provenance'] : ['--dry-run']),
     ],
-    { cwd: dir, stdio: 'inherit' },
+    { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'inherit', 'pipe'], maxBuffer: 8 * 1024 * 1024 },
   );
-}
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.error) throw result.error;
+  if (result.status !== 0)
+    throw Object.assign(new Error(`npm publish failed for ${name}@${version} (${result.status})`), {
+      stderr: result.stderr,
+    });
+});

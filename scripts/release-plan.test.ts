@@ -4,6 +4,7 @@ import {
   changedPlugins,
   nextPatch,
   platformVersion,
+  publishBatch,
   publishDecision,
   withRegistryPropagation,
 } from './release-plan.ts';
@@ -115,5 +116,37 @@ describe('registry propagation', () => {
       authError,
     );
     expect(wait).not.toHaveBeenCalled();
+  });
+});
+
+describe('publishing independent plugin tarballs', () => {
+  const packages = [{ name: 'first' }, { name: 'second' }];
+  const unauthorized = Object.assign(new Error('publish failed'), {
+    stderr: 'npm error code ENEEDAUTH\nnpm error need auth',
+  });
+  test('reports missing trust after attempting every independent plugin', () => {
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const publish = vi.fn().mockImplementationOnce(() => {
+        throw unauthorized;
+      });
+      expect(() => publishBatch(packages, true, publish)).toThrow('Check npm OIDC for first');
+      expect(publish).toHaveBeenLastCalledWith(packages[1]);
+      expect(errorLog).toHaveBeenCalledWith(expect.stringContaining('first'));
+    } finally {
+      errorLog.mockRestore();
+    }
+  });
+  test('platform, preview and non-auth failures halt before the next tarball', () => {
+    for (const [independent, err] of [
+      [false, unauthorized],
+      [true, new Error('unavailable')],
+    ] as const) {
+      const publish = vi.fn().mockImplementation(() => {
+        throw err;
+      });
+      expect(() => publishBatch(packages, independent, publish)).toThrow(err);
+      expect(publish).toHaveBeenCalledOnce();
+    }
   });
 });

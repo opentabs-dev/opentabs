@@ -80,7 +80,7 @@ If a browser is unavailable and your account supports terminal verification, run
 npm run release:trust -- --target=plugins --only=slack --apply
 ```
 
-Use a comma-separated list for a batch. Omitting `--only` selects the entire target. Resolve conflicting entries in npm settings. The command preserves existing publishers. Complete any interactive verification directly in npm. For bulk changes, select the [five-minute verification window](https://docs.npmjs.com/cli/v11/commands/npm-trust/) when prompted. Rerunning the command keeps matching entries and resumes the remaining work. Keep passwords, one-time codes and access tokens out of the repository and Actions secrets.
+Use a comma-separated list for a batch. Omitting `--only` selects the entire target. The CLI can still list expired publishers. Confirm their status in npm settings. Replace only the expired connection and verify the repository and workflow before releasing. The command preserves existing publishers. Complete any interactive verification directly in npm. For bulk changes, select the [five-minute verification window](https://docs.npmjs.com/cli/v11/commands/npm-trust/) when prompted. Rerunning the command keeps matching entries and resumes the remaining work. Keep passwords, one-time codes and access tokens out of the repository and Actions secrets.
 
 A new publisher needs a [successful first release within two days](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry). Plan the rollout accordingly. Confirm provenance on npm before retiring old tokens. New package names need their initial publication before configuring trust.
 
@@ -92,7 +92,7 @@ Both workflows run after successful push CI for the same `main` commit. Pull req
 - **Plugins** — **Publish Changed Plugins** compares the tested revision with the last recorded plugin release. Source, manifest, lockfile, TypeScript configuration and icon changes qualify. Each changed plugin gets its own patch increment. A platform dependency update can therefore trigger a batch of plugin releases.
 - **Verification** — The build job runs checks and packs the tarballs. The platform workflow installs the packed CLI in a temporary directory. Only the publish job can request an OIDC token. Its input is the same archive set that passed the dry run.
 
-For a partial failure, rerun the failed jobs on the same revision while artifacts are retained. A matching package version and integrity can be reused. A conflicting archive or a newer `latest` version stops the release. If `main` advanced, review the newer CI run and npm versions before proceeding.
+If a plugin lacks OIDC authorization, independent plugins can still publish. The job reports the blocked packages and fails so the batch can be retried. For a partial failure, rerun the failed jobs on the same revision while artifacts are retained. A matching package version and integrity can be reused. A conflicting archive or a newer `latest` version stops the release. If `main` advanced, review the newer CI run and npm versions before proceeding.
 
 ## Version Compatibility
 

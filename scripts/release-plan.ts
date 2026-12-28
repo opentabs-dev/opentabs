@@ -76,3 +76,26 @@ export async function withRegistryPropagation(
     }
   }
 }
+
+/** Platform packages depend on earlier releases. Standalone plugins can publish independently. */
+export function publishBatch<T extends { name: string }>(
+  packages: T[],
+  independent: boolean,
+  publish: (pkg: T) => void,
+): void {
+  const blocked: string[] = [];
+  for (const pkg of packages) {
+    try {
+      publish(pkg);
+    } catch (err) {
+      const stderr = err instanceof Error && 'stderr' in err ? String(err.stderr) : '';
+      if (!independent || !/^npm (?:error|ERR!) code ENEEDAUTH\b/m.test(stderr)) throw err;
+      blocked.push(pkg.name);
+      console.error(
+        `::error::${pkg.name} needs an active npm trusted publisher. Check for expired associations in the package settings.`,
+      );
+    }
+  }
+  if (blocked.length)
+    throw new Error(`Publishing incomplete. Check npm OIDC for ${blocked.join(', ')} before retrying.`);
+}

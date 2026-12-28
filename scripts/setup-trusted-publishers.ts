@@ -38,6 +38,7 @@ if (!values.apply && !values.check) {
   if (!major || major < 11 || (major === 11 && (minor ?? 0) < 15))
     throw new Error('npm trust requires npm 11.15 or newer.');
   npm(['whoami']);
+  console.log('A matching CLI configuration can still be expired. Check publisher status in the npm package settings.');
   // npm only offers its interactive approval flow when both streams are terminals.
   // Keep challenge URLs out of the JSON parser and re-read the package after approval.
   const inspect = (name: string) => {
