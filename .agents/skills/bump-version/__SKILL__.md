@@ -7,7 +7,7 @@ Confirm the requested package set and release type. Keep the seven platform pack
 - Read `docs/content/docs/contributing/publishing.mdx` in the repository. Check the latest Git tag and npm versions. For a patch release use the next available patch. Confirm major and minor changes with the maintainer.
 - Preview the publisher list with `npm run release:trust -- --target=platform --dry-run`. Use `--check` for a live audit. Only establish trust with explicit authorization close to the first release. Complete npm verification directly in npm.
 - For a version PR, align the seven manifests, internal dependency ranges, Chrome manifest and root lockfile. Run `npm run check:platform-versions` and the repository checks. An untagged version on main automatically releases after successful CI.
-- The manual **Publish Platform Packages** workflow also accepts an explicit version. Keep dry-run enabled for rehearsals. A real release requires the user's authorization.
+- The manual **Publish Platform Packages** workflow defaults to `patch`. It reuses an untagged version or increments a tagged version once. Enter an explicit version for a minor or major release. Keep dry-run enabled for rehearsals. A real release requires the user's authorization.
 
 ## Verify
 

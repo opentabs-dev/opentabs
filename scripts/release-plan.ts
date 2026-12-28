@@ -30,6 +30,8 @@ export function platformVersion(
 ): string | undefined {
   const current = packages[0]?.version;
   if (!current || packages.some(pkg => pkg.version !== current)) throw new Error('Platform versions must match.');
+  // Reuse an untagged version already prepared in the checkout.
+  if (requested === 'patch') return tagged ? nextPatch(current) : current;
   if (!requested && tagged) return;
   if (requested && compareVersions(requested, current) < 0) throw new Error('Platform version would move backwards.');
   return validateVersion(requested || current);
