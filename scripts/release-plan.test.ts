@@ -1,6 +1,12 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { packagesFor, REPOSITORY, trustStatus } from './release-packages.ts';
-import { changedPlugins, nextPatch, platformVersion, publishDecision } from './release-plan.ts';
+import {
+  changedPlugins,
+  nextPatch,
+  platformVersion,
+  publishDecision,
+  withRegistryPropagation,
+} from './release-plan.ts';
 
 describe('npm release plans', () => {
   test('platform versions follow the dependency order and a tag prevents a second automatic release', () => {
@@ -82,5 +88,32 @@ describe('npm trusted publishers', () => {
     const records = [{ ...correct, file: 'other.yml' }, correct];
     expect(trustStatus(JSON.stringify(records), 'plugins')).toBe('configured');
     expect(trustStatus(records.map(item => JSON.stringify(item, null, 2)).join('\n\n'), 'plugins')).toBe('configured');
+  });
+});
+
+describe('registry propagation', () => {
+  const notPublished = Object.assign(new Error('npm install failed'), {
+    stderr:
+      'npm error code ETARGET\nnpm error notarget No matching version found for @opentabs-dev/plugin-tools@^0.0.116.',
+  });
+  test('asks for fresh metadata when an install cannot see a new release yet', async () => {
+    const run = vi.fn<(_: boolean) => Promise<void>>().mockRejectedValueOnce(notPublished).mockResolvedValue(undefined);
+    const wait = vi.fn(async () => {});
+    await withRegistryPropagation('0.0.116', run, wait);
+    expect(run.mock.calls).toEqual([[false], [true]]);
+    expect(wait).toHaveBeenCalledOnce();
+  });
+  test('stops after bounded retries and propagates unrelated failures immediately', async () => {
+    const run = vi.fn().mockRejectedValue(notPublished);
+    const wait = vi.fn(async () => {});
+    await expect(withRegistryPropagation('0.0.116', run, wait)).rejects.toBe(notPublished);
+    expect(run).toHaveBeenCalledTimes(30);
+    wait.mockClear();
+    await expect(withRegistryPropagation('0.0.117', run, wait)).rejects.toBe(notPublished);
+    const authError = Object.assign(new Error('Unauthorized'), { stderr: 'E401 @opentabs-dev/plugin-tools@^0.0.116' });
+    await expect(withRegistryPropagation('0.0.116', vi.fn().mockRejectedValue(authError), wait)).rejects.toBe(
+      authError,
+    );
+    expect(wait).not.toHaveBeenCalled();
   });
 });

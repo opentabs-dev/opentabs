@@ -1,10 +1,10 @@
-import { execFileSync, spawn } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
+import { promisify } from 'node:util';
 import { type PackageInfo, packagesFor, parseTarget, ROOT } from './release-packages.ts';
-import { changedPlugins, nextPatch, platformVersion } from './release-plan.ts';
+import { changedPlugins, nextPatch, platformVersion, withRegistryPropagation } from './release-plan.ts';
 
 const target = parseTarget(process.argv[2]);
 const stage = process.argv[3];
@@ -149,25 +149,36 @@ function smokeTest(tarballs: string[], version: string | undefined) {
   }
 }
 
+const install = promisify(execFile);
+
 async function syncPlugins(version: string) {
   const names = ['@opentabs-dev/plugin-sdk', '@opentabs-dev/plugin-tools'];
-  for (const name of names) {
-    for (let attempt = 0; ; attempt++) {
-      const res = await fetch(`https://registry.npmjs.org/${name.replace('/', '%2f')}/${version}`, {
-        signal: AbortSignal.timeout(10000),
-      });
-      if (res.ok && ((await res.json()) as { version: string }).version === version) break;
-      if (res.status !== 404 || attempt >= 29) throw new Error(`Registry has not confirmed ${name}@${version}`);
-      await delay(10000);
-    }
-  }
   await parallel(packagesFor('plugins'), async ({ directory }) => {
     const path = join(ROOT, directory, 'package.json');
     const pkg = read(path);
     for (const deps of [pkg.dependencies, pkg.devDependencies])
       for (const name of names) if (deps?.[name]) deps[name] = `^${version}`;
     write(path, pkg);
-    await runInPlugin(directory, 'install', '--package-lock-only', '--ignore-scripts');
+    // A version URL can be live before npm's dependency index contains it.
+    // Wait for the same resolver that produces the plugin lockfile.
+    await withRegistryPropagation(version, async retry => {
+      await install(
+        'npm',
+        ['install', '--package-lock-only', '--ignore-scripts', ...(retry ? ['--prefer-online'] : [])],
+        {
+          cwd: join(ROOT, directory),
+        },
+      );
+    });
+    const lock = read(join(ROOT, directory, 'package-lock.json'));
+    for (const name of names) {
+      if (
+        (pkg.dependencies?.[name] || pkg.devDependencies?.[name]) &&
+        lock.packages[`node_modules/${name}`]?.version !== version
+      ) {
+        throw new Error(`${directory} did not resolve ${name}@${version}`);
+      }
+    }
     await runInPlugin(directory, 'ci', '--ignore-scripts');
     await runInPlugin(directory, 'run', 'build');
   });

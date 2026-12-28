@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { type PackageInfo, validateVersion } from './release-packages.ts';
 
 export function compareVersions(left: string, right: string): number {
@@ -52,4 +53,26 @@ export function publishDecision(
   }
   if (compareVersions(version, latest) <= 0) throw new Error(`Version ${version} would roll back latest (${latest}).`);
   return 'publish';
+}
+
+/** Retry only when npm is missing a just-published OpenTabs dependency. */
+export async function withRegistryPropagation(
+  version: string,
+  resolveLock: (retry: boolean) => Promise<void>,
+  wait: () => Promise<void> = () => delay(10000),
+): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await resolveLock(attempt > 0);
+      return;
+    } catch (error) {
+      const stderr = error instanceof Error && 'stderr' in error ? String(error.stderr) : '';
+      const missing =
+        /\b(?:ETARGET|E404)\b/.test(stderr) &&
+        [...stderr.matchAll(/@opentabs-dev\/[a-z-]+@\^?(\d+\.\d+\.\d+)\b/g)].some(match => match[1] === version);
+      if (!missing || attempt >= 29) throw error;
+      if (attempt === 0) console.warn(`Waiting for npm to resolve OpenTabs ${version} in the dependency index.`);
+      await wait();
+    }
+  }
 }
