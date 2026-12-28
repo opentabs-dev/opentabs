@@ -4,7 +4,8 @@
     "outDir": "dist",
     "rootDir": "src",
     "jsx": "react-jsx",
-    "types": ["chrome"]
+    "emitDeclarationOnly": true,
+    "types": ["chrome", "vite/client"]
   },
   "references": [{ "path": "../shared" }],
   "include": ["src"],

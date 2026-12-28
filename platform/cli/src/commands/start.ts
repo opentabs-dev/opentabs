@@ -31,7 +31,9 @@ import {
   readConfig,
 } from '../config.js';
 import { parsePort, resolvePort } from '../parse-port.js';
+import { waitForServer } from '../server-ready.js';
 import { getCliVersion, getMcpServerVersion } from '../version-info.js';
+import { stdioCommand } from './onboard.js';
 import { installExtension } from './setup.js';
 
 /** Compare two semver strings. Returns positive if a > b, negative if a < b, 0 if equal. */
@@ -99,8 +101,10 @@ const spawnStreaming = (
 interface StartOptions {
   port?: number;
   showConfig?: boolean;
+  configDir?: string;
   background?: boolean;
   stdio?: boolean;
+  gateway?: boolean;
 }
 
 const resolveServerEntry = (): string => {
@@ -177,9 +181,8 @@ const autoInitialize = async (configDir: string): Promise<boolean> => {
   return false;
 };
 
-const printFirstTimeInstructions = (extensionDest: string, port: number, secret: string | null): void => {
-  const mcpUrl = `http://127.0.0.1:${port}/mcp`;
-
+const printFirstTimeInstructions = (extensionDest: string, port: number): void => {
+  const portFlag = port === DEFAULT_PORT ? '' : ` --port ${port}`;
   console.log('');
   console.log(pc.bold('First-time setup:'));
   console.log('');
@@ -190,7 +193,10 @@ const printFirstTimeInstructions = (extensionDest: string, port: number, secret:
   console.log('');
   console.log('  2. Connect your AI agent (pick one):');
   console.log('');
-  printMcpClientConfigs(mcpUrl, secret, false);
+  console.log(`     Codex        opentabs setup --client codex --register${portFlag}`);
+  console.log(`     Claude Code  opentabs setup --client claude --register${portFlag}`);
+  console.log(`     Other clients: opentabs setup${portFlag}`);
+  console.log(`  3. Reconnect your client and run opentabs doctor${portFlag}.`);
 };
 
 const indent = (json: string, prefix: string): string =>
@@ -242,16 +248,16 @@ const getMcpClientConfigs = (
   ];
 };
 
-const printMcpClientConfigs = (mcpUrl: string, secret: string | null, primaryOnly = false, showHint = true): void => {
+const printMcpClientConfigs = (port: number, secret: string | null): void => {
+  const mcpUrl = `http://127.0.0.1:${port}/mcp`;
   const pad = '     ';
   const gatewayUrl = mcpUrl.replace(/\/mcp$/, '/mcp/gateway');
   const configs = getMcpClientConfigs(mcpUrl, secret);
-  const displayConfigs = primaryOnly ? configs.slice(0, 1) : configs;
 
   // Section 1: Full MCP (recommended)
   console.log(`${pad}${pc.bold('Full MCP')} ${pc.dim('(all tools — recommended for most users):')}`);
   console.log('');
-  for (const { label, file, json, cliCommand } of displayConfigs) {
+  for (const { label, file, json, cliCommand } of configs) {
     if (cliCommand) {
       console.log(pc.dim(`${pad}  ${pc.bold(label)} — add via CLI:`));
       console.log(pc.dim(`${pad}    ${cliCommand}`));
@@ -264,11 +270,10 @@ const printMcpClientConfigs = (mcpUrl: string, secret: string | null, primaryOnl
 
   // Section 2: Gateway MCP (2 meta-tools)
   const gatewayConfigs = getMcpClientConfigs(gatewayUrl, secret);
-  const displayGatewayConfigs = primaryOnly ? gatewayConfigs.slice(0, 1) : gatewayConfigs;
 
   console.log(`${pad}${pc.bold('Gateway MCP')} ${pc.dim('(2 meta-tools — minimal context footprint):')}`);
   console.log('');
-  for (const { label, cliCommand } of displayGatewayConfigs) {
+  for (const { label, cliCommand } of gatewayConfigs) {
     if (cliCommand) {
       console.log(pc.dim(`${pad}  ${pc.bold(label)}:`));
       // Replace the server name to avoid conflict with full MCP registration
@@ -292,7 +297,7 @@ const printMcpClientConfigs = (mcpUrl: string, secret: string | null, primaryOnl
         JSON.stringify(
           {
             mcpServers: {
-              opentabs: { command: 'opentabs', args: ['start', '--stdio'] },
+              opentabs: stdioCommand({ port }),
             },
           },
           null,
@@ -311,35 +316,18 @@ const printMcpClientConfigs = (mcpUrl: string, secret: string | null, primaryOnl
   console.log(pc.dim(`${pad}  opentabs tool schema <name>                     ${pc.dim('# view tool schema')}`));
   console.log(pc.dim(`${pad}  opentabs tool call <name> '{"key": "value"}'    ${pc.dim('# invoke a tool')}`));
   console.log('');
-
-  if (primaryOnly) {
-    const otherClients = configs
-      .slice(1)
-      .map(({ label }) => label)
-      .join(', ');
-    console.log(
-      pc.dim(`${pad}For other MCP clients (${otherClients}): run ${pc.bold('opentabs config show --show-secret')}`),
-    );
-    console.log('');
-  }
-
-  if (!primaryOnly && showHint) {
-    console.log(
-      pc.dim(`${pad}Run ${pc.bold('opentabs config show --show-secret')} to see MCP client configuration at any time.`),
-    );
-    console.log('');
-  }
 };
 
 const handleStart = async (options: StartOptions): Promise<void> => {
-  // stdio mode: run the bridge instead of starting a new server
+  if (options.configDir) process.env.OPENTABS_CONFIG_DIR = resolve(options.configDir);
+  if (options.gateway && !options.stdio) throw new Error('--gateway requires --stdio.');
   if (options.stdio) {
     if (options.background) {
       console.error(pc.red('Error: --stdio and --background cannot be used together.'));
       process.exit(1);
     }
     const { handleStdioBridge } = await import('./stdio-bridge.js');
-    return handleStdioBridge(resolvePort(options));
+    return handleStdioBridge(resolvePort(options), options.gateway);
   }
 
   const serverEntry = resolveServerEntry();
@@ -365,7 +353,7 @@ const handleStart = async (options: StartOptions): Promise<void> => {
     const secret = await ensureAuthSecret();
     console.log(pc.dim('  Connection modes:'));
     console.log('');
-    printMcpClientConfigs(`http://127.0.0.1:${port}/mcp`, secret, false, false);
+    printMcpClientConfigs(port, secret);
     process.exit(0);
   }
 
@@ -408,7 +396,7 @@ const handleStart = async (options: StartOptions): Promise<void> => {
   }
 
   const configDir = getConfigDir();
-  const secret = await ensureAuthSecret();
+  await ensureAuthSecret();
   const isFirstTime = await autoInitialize(configDir);
 
   const env: Record<string, string> = sanitizeEnv({ ...process.env, PORT: String(port) });
@@ -455,9 +443,9 @@ const handleStart = async (options: StartOptions): Promise<void> => {
   const printSetupHints = (): void => {
     if (isFirstTime) {
       const extensionDest = resolve(configDir, 'extension');
-      printFirstTimeInstructions(extensionDest, port, secret);
+      printFirstTimeInstructions(extensionDest, port);
     } else {
-      console.log(pc.dim(`  Run ${pc.bold('opentabs config show --show-secret')} to see MCP client configuration.`));
+      console.log(pc.dim(`  Run ${pc.bold('opentabs setup --help')} for MCP client setup options.`));
       console.log('');
     }
   };
@@ -526,21 +514,9 @@ const handleStart = async (options: StartOptions): Promise<void> => {
       process.exit(1);
     }
 
-    // Wait briefly to detect early crashes (e.g., port conflict, missing entry)
-    const crashed = await new Promise<boolean>(resolve => {
-      const timer = setTimeout(() => {
-        child.removeAllListeners('exit');
-        resolve(false);
-      }, 2000);
-      child.on('exit', () => {
-        clearTimeout(timer);
-        resolve(true);
-      });
-    });
-
-    if (crashed) {
-      console.error(pc.yellow(`Warning: Background server exited unexpectedly. Check logs: ${logFilePath}`));
-      process.exit(1);
+    if (!(await waitForServer(port, child))) {
+      child.kill();
+      throw new Error(`Server on port ${port} did not become ready. Check ${logFilePath}`);
     }
 
     try {
@@ -604,8 +580,10 @@ const registerStartCommand = (program: Command): void => {
     .command('start')
     .description('Start the MCP server')
     .option('--port <number>', 'Server port (default: 9515)', parsePort)
+    .option('--config-dir <path>', 'Use a specific OpenTabs configuration and extension directory')
     .option('--background', 'Start the server in the background')
     .option('--stdio', 'Use stdio transport (bridge to existing HTTP server for MCP client auto-start)')
+    .option('--gateway', 'Expose the two discovery and call tools over stdio')
     .option('--show-config', 'Print MCP client configuration and exit without starting the server')
     .addHelpText(
       'after',
@@ -614,6 +592,7 @@ Examples:
   $ opentabs start
   $ opentabs start --background
   $ opentabs start --stdio
+  $ opentabs start --stdio --gateway
   $ opentabs start --port 3000
   $ opentabs start --show-config
 

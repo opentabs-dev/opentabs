@@ -3,13 +3,13 @@ import { cva } from 'class-variance-authority';
 import type { HTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
 
-const badgeVariants = cva('font-semibold rounded-(--radius) inline-flex items-center', {
+const badgeVariants = cva('inline-flex items-center rounded-(--radius) font-semibold', {
   variants: {
     variant: {
       default: 'bg-muted text-muted-foreground',
-      outline: 'outline-2 outline-foreground text-foreground',
+      outline: 'outline-foreground text-foreground outline-2',
       solid: 'bg-foreground text-background',
-      surface: 'outline-2 bg-primary text-primary-foreground',
+      surface: 'bg-primary text-primary-foreground outline-2',
     },
     size: {
       sm: 'px-2 py-1 text-xs',

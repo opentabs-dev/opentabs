@@ -1,316 +1,122 @@
-import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
-import { access, readFile, writeFile } from 'node:fs/promises';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 
-const CLI_PATH = resolve(import.meta.dirname, '..', '..', 'dist', 'cli.js');
-const E2E_PLUGIN_DIR = resolve(import.meta.dirname, '..', '..', '..', '..', 'plugins', 'e2e-test');
+const root = resolve(import.meta.dirname, '../../../..');
+const cli = join(root, 'platform/plugin-tools/dist/cli.js');
+const temp = mkdtempSync(join(tmpdir(), 'opentabs-build-'));
+const fixture = join(temp, 'fixture');
+const env = { ...process.env, OPENTABS_CONFIG_DIR: join(temp, 'config'), OPENTABS_SKIP_NOTIFY: '1' };
+const runBuild = (cwd: string) => spawnSync(process.execPath, [cli, 'build'], { cwd, env, encoding: 'utf8' });
+const read = (dir: string, file: string): string => readFileSync(join(dir, file), 'utf8');
 
-/**
- * Run `opentabs-plugin build` in the given plugin directory.
- * Uses an isolated config directory so the build doesn't register
- * in the user's real ~/.opentabs/config.json or notify a running server.
- */
-const runBuild = (pluginDir: string, configDir: string): { exitCode: number; stdout: string; stderr: string } => {
-  const result = spawnSync('node', [CLI_PATH, 'build'], {
-    cwd: pluginDir,
-    env: { ...process.env, OPENTABS_CONFIG_DIR: configDir },
-  });
-  return {
-    exitCode: result.status ?? 1,
-    stdout: result.stdout.toString(),
-    stderr: result.stderr.toString(),
-  };
+const copyFixture = (name: string): string => {
+  const dir = join(temp, name);
+  cpSync(fixture, dir, { recursive: true, filter: path => path !== join(fixture, 'node_modules') });
+  symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'), 'junction');
+  return dir;
 };
 
-/**
- * Copy the e2e-test plugin to a temp directory. Excludes node_modules from the
- * deep copy and creates a symlink to the original node_modules instead, so the
- * dynamic import in `opentabs-plugin build` can resolve `@opentabs-dev/plugin-sdk`.
- */
-const copyPlugin = (destDir: string): void => {
-  cpSync(E2E_PLUGIN_DIR, destDir, {
-    recursive: true,
-    filter: (src: string) => !src.includes('node_modules'),
-  });
-  symlinkSync(
-    join(E2E_PLUGIN_DIR, 'node_modules'),
-    join(destDir, 'node_modules'),
-    process.platform === 'win32' ? 'junction' : 'dir',
-  );
-};
-
-/** Check if a file exists using node:fs/promises access */
-const fileExists = (path: string): Promise<boolean> =>
-  access(path).then(
-    () => true,
-    () => false,
-  );
-
-describe('opentabs-plugin build E2E', () => {
-  // Tracks why the suite is being skipped (null means the plugin is available and tests run normally).
-  // Set in beforeAll if the e2e-test plugin cannot be installed or built.
-  let e2eSkipReason: string | null = null;
-
-  // Ensure the e2e-test plugin has its dependencies installed and is compiled.
-  // The test symlinks node_modules from the source dir into temp copies,
-  // so the source must have node_modules populated and dist/ built.
-  // In CI or fresh clones (e.g. the consolidator) these may be missing.
+describe('opentabs-plugin build', () => {
   beforeAll(() => {
-    if (!existsSync(join(E2E_PLUGIN_DIR, 'package.json'))) {
-      e2eSkipReason = 'e2e-test plugin not available (run: cd plugins/e2e-test && npm install && npm run build)';
-      return;
+    // Resolve the compiler, SDK and Zod from the workspace under test. Start
+    // from source so an existing plugin installation cannot mask a broken build.
+    mkdirSync(env.OPENTABS_CONFIG_DIR);
+    const source = join(root, 'plugins/e2e-test');
+    cpSync(source, fixture, {
+      recursive: true,
+      filter: file =>
+        !['dist', 'node_modules'].includes(file.slice(source.length + 1)) && !file.endsWith('.tsbuildinfo'),
+    });
+    // The builder reads SDK metadata relative to the plugin itself.
+    symlinkSync(join(root, 'node_modules'), join(fixture, 'node_modules'), 'junction');
+    const { status, stdout, stderr } = runBuild(fixture);
+    expect(status, stderr || stdout).toBe(0);
+    expect(stdout).toContain('Compiled output not found, running tsc...');
+    expect(stdout).toContain('Built ');
+  });
+
+  afterAll(() => rmSync(temp, { recursive: true, force: true }));
+
+  test('generates a manifest with named tools and both schemas', () => {
+    const manifest = JSON.parse(read(fixture, 'dist/tools.json')) as {
+      sdkVersion: string;
+      tools: Record<string, unknown>[];
+    };
+    expect(manifest.sdkVersion).toMatch(/^\d+\.\d+\.\d+/);
+    expect(manifest.tools.length).toBeGreaterThan(0);
+    for (const tool of manifest.tools) {
+      for (const key of ['name', 'displayName', 'description', 'icon']) expect(tool[key]).toMatch(/\S/);
+      expect(tool.input_schema).toBeInstanceOf(Object);
+      expect(tool.output_schema).toBeInstanceOf(Object);
     }
-    if (!existsSync(join(E2E_PLUGIN_DIR, 'node_modules', '@opentabs-dev', 'plugin-sdk'))) {
-      const result = spawnSync('npm', ['install'], { cwd: E2E_PLUGIN_DIR, stdio: 'pipe' });
-      if (result.status !== 0) {
-        e2eSkipReason = 'e2e-test plugin not available (run: cd plugins/e2e-test && npm install && npm run build)';
-        return;
-      }
-    }
-    if (!existsSync(join(E2E_PLUGIN_DIR, 'dist', 'index.js'))) {
-      const result = spawnSync('npm', ['run', 'build'], {
-        cwd: E2E_PLUGIN_DIR,
-        stdio: 'pipe',
-        env: { ...process.env, OPENTABS_CONFIG_DIR: join(E2E_PLUGIN_DIR, '.opentabs-test-config') },
+  });
+
+  test('bundles a frozen adapter with a content hash and CSP-compatible Zod', () => {
+    const adapter = read(fixture, 'dist/adapter.iife.js');
+    expect(adapter).toContain('(() => {');
+    expect(adapter).toMatch(/\.__adapterHash="[a-f0-9]{64}"/);
+    expect(adapter).toContain('Object.freeze');
+    expect(adapter).toContain('config({ jitless: true })');
+  });
+
+  test('reports both missing entry points', () => {
+    const dir = copyFixture('missing');
+    rmSync(join(dir, 'dist/index.js'));
+    rmSync(join(dir, 'src/index.ts'));
+    const { status, stderr } = runBuild(dir);
+    expect(status).toBe(1);
+    expect(stderr).toContain('Neither compiled output');
+    expect(stderr).toContain('nor source');
+  });
+
+  test.each([
+    ['invalid-name', 'plugin.name = "INVALID"'],
+    ['no-tools', 'plugin.tools = []'],
+  ])('validates the existing compiled entry point (%s)', (name, change) => {
+    const dir = copyFixture(name);
+    const entry = join(dir, 'dist/index.js');
+    writeFileSync(entry, `import plugin from './original.js';\n${change};\nexport default plugin;\n`);
+    cpSync(join(fixture, 'dist/index.js'), join(dir, 'dist/original.js'));
+    const { status, stdout, stderr } = runBuild(dir);
+    expect(stdout).not.toContain('running tsc');
+    expect(status).toBe(1);
+    expect(stderr).toContain('Validation failed');
+  });
+
+  test('watch rebuilds the manifest and adapter after an imported tool changes', async () => {
+    const dir = copyFixture('watch');
+    const child = spawn(process.execPath, [cli, 'build', '--watch'], {
+      cwd: dir,
+      env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let output = '';
+    for (const stream of [child.stdout, child.stderr])
+      stream.on('data', chunk => {
+        output += String(chunk);
       });
-      if (result.status !== 0) {
-        e2eSkipReason = 'e2e-test plugin not available (run: cd plugins/e2e-test && npm install && npm run build)';
-        return;
-      }
+    const closed = once(child, 'close');
+    try {
+      await vi.waitFor(() => expect(output).toContain('Watching'), { timeout: 10_000 });
+      expect(output).not.toContain('running tsc');
+      const description = 'Updated description from the imported module';
+      const file = 'src/tools/echo.ts';
+      writeFileSync(join(dir, file), read(dir, file).replace(/description: '[^']+'/, `description: '${description}'`));
+      execFileSync(process.execPath, [join(root, 'node_modules/typescript/bin/tsc')], { cwd: dir, env });
+      await vi.waitFor(
+        () => {
+          expect(read(dir, 'dist/tools.json'), output).toContain(description);
+          expect(read(dir, 'dist/adapter.iife.js'), output).toContain(description);
+        },
+        { timeout: 10_000 },
+      );
+    } finally {
+      child.kill();
+      await closed;
     }
-  }, 120_000);
-
-  let tmpDir = '';
-  let configDir = '';
-
-  beforeEach(ctx => {
-    if (e2eSkipReason !== null) {
-      ctx.skip();
-      return;
-    }
-    tmpDir = mkdtempSync(join(tmpdir(), 'opentabs-build-e2e-'));
-    configDir = join(tmpDir, '.opentabs');
-    mkdirSync(configDir, { recursive: true });
-  });
-
-  afterEach(() => {
-    if (tmpDir) {
-      rmSync(tmpDir, { recursive: true, force: true });
-    }
-  });
-
-  // ---------------------------------------------------------------------------
-  // Successful build
-  // ---------------------------------------------------------------------------
-
-  describe('successful build', () => {
-    test('builds e2e-test plugin and generates manifest + IIFE', async () => {
-      const pluginDir = join(tmpDir, 'e2e-test');
-      copyPlugin(pluginDir);
-
-      // Remove generated artifacts to ensure build creates them fresh
-      rmSync(join(pluginDir, 'dist', 'tools.json'), { force: true });
-      rmSync(join(pluginDir, 'dist', 'adapter.iife.js'), { force: true });
-
-      const { exitCode, stdout, stderr } = runBuild(pluginDir, configDir);
-
-      // stderr may contain the isReady() warning when the plugin is built outside a browser
-      if (stderr.length > 0) {
-        expect(stderr).toContain('isReady()');
-      }
-      expect(exitCode).toBe(0);
-      expect(stdout).toContain('Built ');
-
-      // Verify dist/tools.json was generated
-      const toolsJsonPath = join(pluginDir, 'dist', 'tools.json');
-      expect(await fileExists(toolsJsonPath)).toBe(true);
-
-      const manifest = JSON.parse(await readFile(toolsJsonPath, 'utf-8')) as {
-        sdkVersion: string;
-        tools: Array<{
-          name: string;
-          displayName: string;
-          description: string;
-          icon: string;
-          input_schema: Record<string, unknown>;
-          output_schema: Record<string, unknown>;
-        }>;
-      };
-
-      // Verify manifest has top-level structure
-      expect(typeof manifest.sdkVersion).toBe('string');
-      expect(manifest.sdkVersion).toMatch(/^\d+\.\d+\.\d+/);
-      expect(Array.isArray(manifest.tools)).toBe(true);
-
-      // Verify tools array has expected structure
-      expect(manifest.tools.length).toBeGreaterThanOrEqual(1);
-      for (const tool of manifest.tools) {
-        expect(typeof tool.name).toBe('string');
-        expect(tool.name.length).toBeGreaterThan(0);
-        expect(typeof tool.displayName).toBe('string');
-        expect(tool.displayName.length).toBeGreaterThan(0);
-        expect(typeof tool.description).toBe('string');
-        expect(tool.description.length).toBeGreaterThan(0);
-        expect(typeof tool.icon).toBe('string');
-        expect(tool.icon.length).toBeGreaterThan(0);
-        expect(tool.input_schema).toBeDefined();
-        expect(typeof tool.input_schema).toBe('object');
-        expect(tool.output_schema).toBeDefined();
-        expect(typeof tool.output_schema).toBe('object');
-      }
-    });
-
-    test('generates adapter.iife.js with IIFE wrapper', async () => {
-      const pluginDir = join(tmpDir, 'e2e-test');
-      copyPlugin(pluginDir);
-
-      rmSync(join(pluginDir, 'dist', 'adapter.iife.js'), { force: true });
-
-      const { exitCode } = runBuild(pluginDir, configDir);
-      expect(exitCode).toBe(0);
-
-      const iifePath = join(pluginDir, 'dist', 'adapter.iife.js');
-      expect(await fileExists(iifePath)).toBe(true);
-
-      const iifeContent = await readFile(iifePath, 'utf-8');
-      expect(iifeContent.length).toBeGreaterThan(0);
-
-      // IIFE should contain the self-invoking wrapper pattern
-      expect(iifeContent).toContain('(() => {');
-    });
-
-    test('adapter.iife.js contains __adapterHash assignment', async () => {
-      const pluginDir = join(tmpDir, 'e2e-test');
-      copyPlugin(pluginDir);
-
-      rmSync(join(pluginDir, 'dist', 'adapter.iife.js'), { force: true });
-
-      const { exitCode } = runBuild(pluginDir, configDir);
-      expect(exitCode).toBe(0);
-
-      const iifeContent = await readFile(join(pluginDir, 'dist', 'adapter.iife.js'), 'utf-8');
-      expect(iifeContent).toContain('__adapterHash');
-    });
-
-    test('adapter.iife.js contains Object.freeze call', async () => {
-      const pluginDir = join(tmpDir, 'e2e-test');
-      copyPlugin(pluginDir);
-
-      rmSync(join(pluginDir, 'dist', 'adapter.iife.js'), { force: true });
-
-      const { exitCode } = runBuild(pluginDir, configDir);
-      expect(exitCode).toBe(0);
-
-      const iifeContent = await readFile(join(pluginDir, 'dist', 'adapter.iife.js'), 'utf-8');
-      expect(iifeContent).toContain('Object.freeze');
-    });
-
-    test('adapter.iife.js disables Zod JIT (jitless) for Trusted Types CSP safety', async () => {
-      const pluginDir = join(tmpDir, 'e2e-test');
-      copyPlugin(pluginDir);
-
-      rmSync(join(pluginDir, 'dist', 'adapter.iife.js'), { force: true });
-
-      const { exitCode } = runBuild(pluginDir, configDir);
-      expect(exitCode).toBe(0);
-
-      // Zod 4 compiles validators via `new Function(...)`, which throws under
-      // `require-trusted-types-for 'script'` (youtube.com, outlook.com). The
-      // wrapper calls z.config({ jitless: true }) to force the interpreted path.
-      const iifeContent = await readFile(join(pluginDir, 'dist', 'adapter.iife.js'), 'utf-8');
-      expect(iifeContent).toContain('config({ jitless: true })');
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // Auto-tsc when dist/index.js is missing
-  // ---------------------------------------------------------------------------
-
-  describe('auto-tsc', () => {
-    test('automatically runs tsc when dist/index.js is missing but src/index.ts exists', async () => {
-      const pluginDir = join(tmpDir, 'auto-tsc');
-      copyPlugin(pluginDir);
-
-      // Remove compiled output so auto-tsc kicks in
-      rmSync(join(pluginDir, 'dist', 'index.js'), { force: true });
-
-      const { exitCode, stdout } = runBuild(pluginDir, configDir);
-
-      expect(exitCode).toBe(0);
-      expect(stdout).toContain('Compiled output not found, running tsc...');
-      expect(stdout).toContain('Built ');
-
-      // Verify dist/index.js was recreated by tsc
-      expect(await fileExists(join(pluginDir, 'dist', 'index.js'))).toBe(true);
-    }, 30_000);
-
-    test('fails with descriptive error when neither dist/index.js nor src/index.ts exists', () => {
-      const pluginDir = join(tmpDir, 'no-source');
-      copyPlugin(pluginDir);
-
-      // Remove both compiled output and source
-      rmSync(join(pluginDir, 'dist', 'index.js'), { force: true });
-      rmSync(join(pluginDir, 'src', 'index.ts'), { force: true });
-
-      const { exitCode, stderr } = runBuild(pluginDir, configDir);
-
-      expect(exitCode).toBe(1);
-      expect(stderr).toContain('Neither compiled output');
-      expect(stderr).toContain('nor source');
-    });
-
-    test('does not run tsc when dist/index.js already exists', () => {
-      const pluginDir = join(tmpDir, 'existing-dist');
-      copyPlugin(pluginDir);
-
-      // dist/index.js exists from the copy — build should succeed without auto-tsc message
-      const { exitCode, stdout } = runBuild(pluginDir, configDir);
-
-      expect(exitCode).toBe(0);
-      expect(stdout).not.toContain('Compiled output not found, running tsc...');
-      expect(stdout).toContain('Built ');
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // Validation errors
-  // ---------------------------------------------------------------------------
-
-  describe('validation errors', () => {
-    test('exits with code 1 when plugin has an invalid name', async () => {
-      const pluginDir = join(tmpDir, 'invalid-name');
-      copyPlugin(pluginDir);
-
-      // Modify the compiled dist/index.js to change the plugin name to 'INVALID'
-      const distIndex = join(pluginDir, 'dist', 'index.js');
-      const content = await readFile(distIndex, 'utf-8');
-      const modified = content.replace(/name\s*=\s*["']e2e-test["']/, 'name = "INVALID"');
-      await writeFile(distIndex, modified, 'utf-8');
-
-      const { exitCode, stderr } = runBuild(pluginDir, configDir);
-
-      expect(exitCode).toBe(1);
-      expect(stderr).toContain('Validation failed');
-    });
-
-    test('exits with code 1 when plugin has no tools', async () => {
-      const pluginDir = join(tmpDir, 'no-tools');
-      copyPlugin(pluginDir);
-
-      // Modify the compiled dist/index.js to set tools to an empty array.
-      // The compiled output uses class field syntax: `tools = [\n  echo, greet, ...];`
-      const distIndex = join(pluginDir, 'dist', 'index.js');
-      const content = await readFile(distIndex, 'utf-8');
-      const modified = content.replace(/tools\s*=\s*\[\s*echo[\s\S]*?\];/, 'tools = [];');
-      await writeFile(distIndex, modified, 'utf-8');
-
-      const { exitCode, stderr } = runBuild(pluginDir, configDir);
-
-      expect(exitCode).toBe(1);
-      expect(stderr).toContain('Validation failed');
-    });
   });
 });

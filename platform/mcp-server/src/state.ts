@@ -8,6 +8,7 @@
  */
 
 import type { FSWatcher } from 'node:fs';
+import type { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import type {
   ConfigSchema,
   ManifestTool,
@@ -19,7 +20,8 @@ import type {
 } from '@opentabs-dev/shared';
 import { prefixedToolName } from '@opentabs-dev/shared';
 import { appendAuditEntryToDisk } from './audit-disk.js';
-import type { BrowserToolDefinition } from './browser-tools/definition.js';
+import { type BrowserToolDefinition, browserProfile } from './browser-tools/definition.js';
+import type { SessionActivity } from './session-activity.js';
 
 /**
  * Overrides the mutating methods of an existing Map to throw TypeError, preventing
@@ -86,8 +88,8 @@ export interface FileWatchingState {
   mtimePollDetections: number;
   /** Timestamps (ms since epoch) of recent mtime poll detections — used for stale watcher warning */
   mtimePollDetectionTimestamps: number[];
-  /** FSWatchers for localPluginDirs parent directories — triggers rediscovery when children appear/disappear */
-  pluginDirWatchers: FSWatcher[];
+  /** Watcher handles for localPluginDirs parent directories — triggers rediscovery when children appear/disappear */
+  pluginDirWatchers: Array<Pick<FSWatcher, 'close'>>;
 }
 
 /** How a plugin was discovered: auto-discovered from global node_modules or explicitly listed in localPlugins */
@@ -311,6 +313,10 @@ export interface ServerState {
   cachedBrowserTools: CachedBrowserTool[];
   /** Maps each MCP session server to its transport ID for accurate stale session sweeping */
   sessionTransportIds: WeakMap<object, string>;
+  /** Both MCP endpoints share the same idle sweep. */
+  sessionActivity: Map<WebStandardStreamableHTTPServerTransport, SessionActivity>;
+  /** One-time session IDs supplied by the dev proxy for worker replacement. */
+  restoringSessions: Set<string>;
   /** Async write mutex for config file — stored on state so it survives hot reload */
   configWriteMutex: Promise<void>;
   /** Per-plugin active dispatch count for concurrency limiting */
@@ -342,9 +348,9 @@ export interface ServerState {
   adaptersDirReady: boolean;
   /** In-memory review tokens: token string → ReviewToken. Lost on restart (intentional). */
   reviewTokens: Map<string, ReviewToken>;
-  /** Browser tab ownership: Chrome tab ID → connectionId. Populated by browser_list_tabs,
+  /** Browser tab ownership: Chrome tab ID → set of profile connection IDs. Populated by browser_list_tabs,
    *  used by getConnectionForTab to route browser tool dispatches to the correct profile. */
-  browserTabOwnership: Map<number, string>;
+  browserTabOwnership: Map<number, Set<string>>;
   /** Pending connectionId for the next WsHandle open — set during upgrade, consumed in the open handler */
   _pendingConnectionId?: string;
   /** Counter for assigning sequential profile labels ('A', 'B', 'C', ...) */
@@ -365,7 +371,7 @@ export interface ServerState {
 }
 
 /** Increment when changing the type of an existing ServerState field */
-export const STATE_SCHEMA_VERSION = 8;
+export const STATE_SCHEMA_VERSION = 9;
 
 /** Frozen empty registry for initializing ServerState */
 export const EMPTY_REGISTRY: PluginRegistry = Object.freeze({
@@ -403,6 +409,8 @@ export const createState = (): ServerState => ({
   wsSecret: null,
   cachedBrowserTools: [],
   sessionTransportIds: new WeakMap(),
+  sessionActivity: new Map(),
+  restoringSessions: new Set(),
   configWriteMutex: Promise.resolve(),
   activeDispatches: new Map(),
   sweepTimerId: null,
@@ -509,24 +517,23 @@ export const getAnyConnection = (state: ServerState): ExtensionConnection | unde
   return state.extensionConnections.values().next().value as ExtensionConnection;
 };
 
-/** Finds which connection owns a given tabId by checking the browser tab ownership
- *  index first (populated by browser_list_tabs), then scanning plugin tabMappings. */
+/** Chrome tab IDs are unique only within a browser profile. */
 export const getConnectionForTab = (state: ServerState, tabId: number): ExtensionConnection | undefined => {
-  // Check browser tab ownership index (populated by browser_list_tabs)
-  const ownerConnectionId = state.browserTabOwnership.get(tabId);
-  if (ownerConnectionId) {
-    const conn = state.extensionConnections.get(ownerConnectionId);
-    if (conn) return conn;
-  }
-  // Fall back to plugin tabMapping scan
+  const selected = browserProfile.getStore();
+  if (selected) return state.extensionConnections.get(selected);
+  const owners = state.browserTabOwnership.get(tabId);
+  let owner: ExtensionConnection | undefined;
   for (const conn of state.extensionConnections.values()) {
-    for (const mapping of conn.tabMapping.values()) {
-      if (mapping.tabs.some(t => t.tabId === tabId)) {
-        return conn;
-      }
-    }
+    if (
+      !owners?.has(conn.connectionId) &&
+      !Array.from(conn.tabMapping.values()).some(mapping => mapping.tabs.some(t => t.tabId === tabId))
+    )
+      continue;
+    if (owner)
+      throw new Error(`Tab ${tabId} exists in multiple profiles. Specify browserConnectionId from browser_list_tabs.`);
+    owner = conn;
   }
-  return undefined;
+  return owner;
 };
 
 /** Merges all connections' tabMappings into a single unified view.

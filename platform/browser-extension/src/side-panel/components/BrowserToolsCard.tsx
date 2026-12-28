@@ -147,7 +147,7 @@ const BrowserToolsCard = ({
             iconInactiveSvg={CHROME_ICON_SVG}
             active={hasActiveTool}
           />
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 truncate font-head text-foreground text-sm">
+          <div className="font-head text-foreground flex min-w-0 flex-1 items-center gap-1.5 truncate text-sm">
             Browser
           </div>
           <ChevronDown className="chevron h-4 w-4 shrink-0 transition-transform duration-200" />
@@ -177,15 +177,15 @@ const BrowserToolsCard = ({
 
       <Accordion.Content className="border-border border-t">
         {toolFilter && (
-          <div className="mb-1 px-3 pt-2 text-muted-foreground text-xs">
+          <div className="text-muted-foreground mb-1 px-3 pt-2 text-xs">
             {visibleTools.length} of {tools.length} tools
           </div>
         )}
         {toolGroups !== null
           ? toolGroups.map(group => (
               <div key={group.name} className="[&:not(:first-child)]:mt-2">
-                <div className="border-border border-b border-l-2 border-l-primary bg-muted/30 px-3 py-1">
-                  <span className="font-head text-muted-foreground text-xs uppercase tracking-wider">{group.name}</span>
+                <div className="border-border border-l-primary bg-muted/30 border-b border-l-2 px-3 py-1">
+                  <span className="font-head text-muted-foreground text-xs tracking-wider uppercase">{group.name}</span>
                 </div>
                 {renderToolList(group.tools)}
               </div>

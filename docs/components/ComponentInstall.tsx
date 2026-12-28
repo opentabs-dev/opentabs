@@ -1,10 +1,9 @@
 'use client';
 
 import { Tab, TabGroup, TabList, TabPanel, TabPanels } from '@headlessui/react';
-import { Check, ClipboardCopy } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { Button } from './retroui';
+import { CopyButton } from './CopyButton';
 
 /**
  * Tokenizes a shell command string into spans matching the Dracula-soft Shiki
@@ -67,7 +66,6 @@ export const CliCommand = ({
   pnpmCommand?: string;
 }) => {
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [copied, setCopied] = useState(false);
 
   const isNpx = npmCommand.includes('npx');
   const resolvedPnpm =
@@ -77,34 +75,24 @@ export const CliCommand = ({
 
   const commands = [npmCommand, resolvedPnpm, resolvedYarn];
 
-  const handleCopy = () => {
-    const command = commands[selectedIndex];
-    if (!command) return;
-    navigator.clipboard.writeText(command).catch(() => undefined);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
   return (
     <div className="relative my-2">
-      <TabGroup className="rounded-(--radius) bg-code-bg" selectedIndex={selectedIndex} onChange={setSelectedIndex}>
-        <div className="flex items-center justify-between px-4 py-2 md:border-white/10 md:border-b">
-          <TabList className="flex space-x-4 text-sm">
-            <Tab className="relative cursor-pointer border-[#62E884] bg-transparent px-2 py-1 text-[#6272A4] focus:outline-hidden data-selected:border-b-2 data-selected:text-code-fg">
+      <TabGroup className="bg-code-bg rounded-(--radius)" selectedIndex={selectedIndex} onChange={setSelectedIndex}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3 py-2">
+          <TabList className="flex space-x-1 text-sm">
+            <Tab className="data-selected:text-code-fg relative min-h-11 cursor-pointer border-[#62E884] bg-transparent px-2 py-1 text-[#adb7dd] focus-visible:outline-2 data-selected:border-b-2">
               npm
             </Tab>
-            <Tab className="relative cursor-pointer border-[#62E884] bg-transparent px-2 py-1 text-[#6272A4] focus:outline-hidden data-selected:border-b-2 data-selected:text-code-fg">
+            <Tab className="data-selected:text-code-fg relative min-h-11 cursor-pointer border-[#62E884] bg-transparent px-2 py-1 text-[#adb7dd] focus-visible:outline-2 data-selected:border-b-2">
               pnpm
             </Tab>
-            <Tab className="relative cursor-pointer border-[#62E884] bg-transparent px-2 py-1 text-[#6272A4] focus:outline-hidden data-selected:border-b-2 data-selected:text-code-fg">
+            <Tab className="data-selected:text-code-fg relative min-h-11 cursor-pointer border-[#62E884] bg-transparent px-2 py-1 text-[#adb7dd] focus-visible:outline-2 data-selected:border-b-2">
               yarn
             </Tab>
           </TabList>
-          <Button disabled={copied} size="sm" onClick={handleCopy} className="hidden md:flex">
-            {copied ? 'Copied' : 'Copy'}
-          </Button>
+          <CopyButton key={selectedIndex} text={commands[selectedIndex] ?? ''} />
         </div>
-        <TabPanels className="p-4 text-code-fg text-sm">
+        <TabPanels className="text-code-fg p-4 text-sm wrap-anywhere">
           <TabPanel>
             <code className="font-mono">{highlightCommand(npmCommand)}</code>
           </TabPanel>
@@ -116,9 +104,6 @@ export const CliCommand = ({
           </TabPanel>
         </TabPanels>
       </TabGroup>
-      <Button disabled={copied} size="icon" onClick={handleCopy} className="absolute top-3 right-3 md:hidden">
-        {copied ? <Check className="h-4 w-4" /> : <ClipboardCopy className="h-4 w-4" />}
-      </Button>
     </div>
   );
 };

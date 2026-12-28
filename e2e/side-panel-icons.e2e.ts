@@ -47,8 +47,7 @@ test.describe('Icon pipeline — health endpoint', () => {
       const e2ePlugin = health.pluginDetails?.find(p => p.name === 'e2e-test');
       expect(e2ePlugin).toBeDefined();
       expect(typeof e2ePlugin?.iconSvg).toBe('string');
-      expect((e2ePlugin?.iconSvg as string).length).toBeGreaterThan(0);
-      expect(e2ePlugin?.iconSvg as string).toContain('<svg');
+      expect(e2ePlugin?.iconSvg).toContain('<svg');
     } finally {
       await server.kill();
       cleanupTestConfigDir(configDir);

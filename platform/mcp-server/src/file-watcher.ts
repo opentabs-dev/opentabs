@@ -30,6 +30,7 @@ import {
   isOk,
   PRE_SCRIPT_FILENAME,
   TOOLS_FILENAME,
+  watchDirectory,
 } from '@opentabs-dev/shared';
 import { getConfigDir } from './config.js';
 import { extractToolsArray, loadPlugin, validateTools } from './loader.js';
@@ -240,7 +241,7 @@ const handleIifeChange = async (
     const allPlugins = Array.from(state.registry.plugins.values()).map(p =>
       p.name === pluginName ? updatedPlugin : p,
     );
-    state.registry = buildRegistry(allPlugins, [...state.registry.failures]);
+    state.registry = buildRegistry(allPlugins, state.registry.failures, state.registry);
 
     // Update mtime for polling fallback
     const entry = findEntry(state, pluginDir);
@@ -368,7 +369,7 @@ const handleToolsJsonChange = async (
     const allPlugins = Array.from(state.registry.plugins.values()).map(p =>
       p.name === pluginName ? updatedPlugin : p,
     );
-    state.registry = buildRegistry(allPlugins, [...state.registry.failures]);
+    state.registry = buildRegistry(allPlugins, state.registry.failures, state.registry);
 
     // Update mtimes for polling fallback (both tools.json and IIFE were re-read)
     const entry = findEntry(state, pluginDir);
@@ -411,7 +412,7 @@ const handlePendingPluginChange = async (
   // Filter out the failure entry for this path since it succeeded.
   const updatedPlugins = [...state.registry.plugins.values(), plugin];
   const updatedFailures = state.registry.failures.filter(f => f.path !== pluginDir);
-  state.registry = buildRegistry(updatedPlugins, updatedFailures);
+  state.registry = buildRegistry(updatedPlugins, updatedFailures, state.registry);
 
   // Update mtimes for polling fallback
   const entry = findEntry(state, pluginDir);
@@ -423,6 +424,20 @@ const handlePendingPluginChange = async (
   log.info(`File watcher: Discovered pending plugin "${plugin.name}" at ${pluginDir}`);
 
   callbacks.onPluginDiscovered(plugin.name);
+};
+
+const handleDistWatcherError = (
+  state: ServerState,
+  watcher: FSWatcher,
+  label: string,
+  callbacks: FileWatcherCallbacks,
+) => {
+  watcher.on('error', err => {
+    watcher.close();
+    if (!state.fileWatching.entries.some(entry => entry.watchers.includes(watcher))) return;
+    log.warn(`File watcher: Error on dist watcher for "${label}": ${err.message}`);
+    startMtimePolling(state, callbacks, MTIME_FAST_POLL_INTERVAL_MS);
+  });
 };
 
 /**
@@ -457,12 +472,7 @@ const watchPendingPlugin = (
         }, 200),
       );
     });
-    distWatcher.on('error', err => {
-      log.warn(
-        `File watcher: Error on dist watcher for "${pluginDir}": ${err instanceof Error ? err.message : String(err)}`,
-      );
-      distWatcher.close();
-    });
+    handleDistWatcherError(state, distWatcher, pluginDir, callbacks);
     watchers.push(distWatcher);
   } catch {
     // dist/ may not exist yet — will be watched once plugin is rebuilt
@@ -521,12 +531,7 @@ const watchPlugin = (
         );
       }
     });
-    distWatcher.on('error', err => {
-      log.warn(
-        `File watcher: Error on dist watcher for "${pluginName}": ${err instanceof Error ? err.message : String(err)}`,
-      );
-      distWatcher.close();
-    });
+    handleDistWatcherError(state, distWatcher, pluginName, callbacks);
     watchers.push(distWatcher);
   } catch (err) {
     log.warn(`File watcher: Could not watch dist dir at ${distDir}:`, err);
@@ -580,7 +585,7 @@ const startPluginDirWatching = (state: ServerState, resolvedDirs: string[], call
     let knownChildren = getChildDirNames(dir);
 
     try {
-      const watcher = watch(dir, (_eventType, _filename) => {
+      const watcher = watchDirectory(dir, { directoriesOnly: true }, () => {
         const key = `pluginDir:${dir}`;
         const existing = fw.timers.get(key);
         if (existing) clearTimeout(existing);
@@ -609,10 +614,7 @@ const startPluginDirWatching = (state: ServerState, resolvedDirs: string[], call
           }, PLUGIN_DIR_DEBOUNCE_MS),
         );
       });
-      watcher.on('error', err => {
-        log.warn(`Plugin dir watcher: Error on ${dir}: ${err instanceof Error ? err.message : String(err)}`);
-        watcher.close();
-      });
+
       fw.pluginDirWatchers.push(watcher);
       log.info(`Plugin dir watcher: Watching ${dir} for new plugin subdirectories`);
     } catch (err) {

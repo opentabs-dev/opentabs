@@ -1,6 +1,6 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import * as nodeFsPromises from 'node:fs/promises';
-import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { readdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -219,6 +219,23 @@ describe('writeAdapterFile', () => {
   beforeEach(async () => {
     const state = createState();
     await ensureAdaptersDir(state);
+  });
+
+  test('skips identical artifacts and repairs removed or corrupted files', async () => {
+    const save = (map = 'map') => writeAdapterFile('sync-test', 'content', map);
+    const path = join(getAdaptersDir(), (await save()).slice('adapters/'.length));
+    const stamp = async () => (await Promise.all([stat(path), stat(`${path}.map`)])).map(f => f.ino);
+    const original = await stamp();
+    await save();
+    expect(await stamp()).toEqual(original);
+    await save('updated');
+    expect(await readFile(`${path}.map`, 'utf8')).toBe('updated');
+    expect((await stamp())[0]).toBe(original[0]);
+    await unlink(`${path}.map`);
+    await writeFile(path, 'invalid');
+    await save();
+    expect(await readFile(path, 'utf8')).toBe('content');
+    expect(await readFile(`${path}.map`, 'utf8')).toBe('map');
   });
 
   test('writes IIFE content to adapters directory with content-hashed filename', async () => {

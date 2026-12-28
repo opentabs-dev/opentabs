@@ -8,9 +8,9 @@ const textVariants = cva('font-head', {
     as: {
       p: 'font-sans text-base',
       li: 'font-sans text-base',
-      a: 'font-sans text-base hover:underline underline-offset-2 decoration-primary',
-      h1: 'text-4xl lg:text-5xl font-bold',
-      h2: 'text-3xl lg:text-4xl font-semibold',
+      a: 'decoration-primary font-sans text-base underline-offset-2 hover:underline',
+      h1: 'text-4xl font-bold lg:text-5xl',
+      h2: 'text-3xl font-semibold lg:text-4xl',
       h3: 'text-2xl font-medium',
       h4: 'text-xl font-normal',
       h5: 'text-lg font-normal',

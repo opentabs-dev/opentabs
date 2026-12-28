@@ -15,7 +15,7 @@ const Single: Story = {
     <Accordion type="single" collapsible className="space-y-2">
       <Accordion.Item value="a">
         <AccordionPrimitive.Header className="flex">
-          <AccordionPrimitive.Trigger className="flex flex-1 cursor-pointer items-start justify-between px-3 py-2 font-head focus:outline-hidden [&[data-state=open]>svg]:rotate-180">
+          <AccordionPrimitive.Trigger className="font-head flex flex-1 cursor-pointer items-start justify-between px-3 py-2 focus:outline-hidden [&[data-state=open]>svg]:rotate-180">
             Section A
             <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200" />
           </AccordionPrimitive.Trigger>
@@ -24,7 +24,7 @@ const Single: Story = {
       </Accordion.Item>
       <Accordion.Item value="b">
         <AccordionPrimitive.Header className="flex">
-          <AccordionPrimitive.Trigger className="flex flex-1 cursor-pointer items-start justify-between px-3 py-2 font-head focus:outline-hidden [&[data-state=open]>svg]:rotate-180">
+          <AccordionPrimitive.Trigger className="font-head flex flex-1 cursor-pointer items-start justify-between px-3 py-2 focus:outline-hidden [&[data-state=open]>svg]:rotate-180">
             Section B
             <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200" />
           </AccordionPrimitive.Trigger>
@@ -40,7 +40,7 @@ const Multiple: Story = {
     <Accordion type="multiple" defaultValue={['a']} className="space-y-2">
       <Accordion.Item value="a">
         <AccordionPrimitive.Header className="flex">
-          <AccordionPrimitive.Trigger className="flex flex-1 cursor-pointer items-start justify-between px-3 py-2 font-head focus:outline-hidden [&[data-state=open]>svg]:rotate-180">
+          <AccordionPrimitive.Trigger className="font-head flex flex-1 cursor-pointer items-start justify-between px-3 py-2 focus:outline-hidden [&[data-state=open]>svg]:rotate-180">
             Open by default
             <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200" />
           </AccordionPrimitive.Trigger>
@@ -49,7 +49,7 @@ const Multiple: Story = {
       </Accordion.Item>
       <Accordion.Item value="b">
         <AccordionPrimitive.Header className="flex">
-          <AccordionPrimitive.Trigger className="flex flex-1 cursor-pointer items-start justify-between px-3 py-2 font-head focus:outline-hidden [&[data-state=open]>svg]:rotate-180">
+          <AccordionPrimitive.Trigger className="font-head flex flex-1 cursor-pointer items-start justify-between px-3 py-2 focus:outline-hidden [&[data-state=open]>svg]:rotate-180">
             Collapsed
             <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200" />
           </AccordionPrimitive.Trigger>

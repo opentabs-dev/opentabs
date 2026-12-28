@@ -25,7 +25,7 @@ const CLI_PATH = path.resolve(ROOT, 'platform/plugin-tools/dist/cli.js');
 
 /**
  * Copy the e2e-test plugin to a temp directory, excluding node_modules,
- * then symlinking node_modules from the original so the build can
+ * then symlinking the workspace dependencies so the build can
  * resolve `@opentabs-dev/plugin-sdk`.
  */
 const copyPlugin = (destDir: string): void => {
@@ -33,7 +33,7 @@ const copyPlugin = (destDir: string): void => {
     recursive: true,
     filter: (src: string) => !src.includes('node_modules'),
   });
-  symlinkCrossPlatform(path.join(E2E_TEST_PLUGIN_DIR, 'node_modules'), path.join(destDir, 'node_modules'), 'dir');
+  symlinkCrossPlatform(path.join(ROOT, 'node_modules'), path.join(destDir, 'node_modules'), 'dir');
 };
 
 /**

@@ -17,7 +17,7 @@ const MenuContent = ({
       ref={ref}
       sideOffset={sideOffset}
       className={cn(
-        'z-50 min-w-[8rem] overflow-hidden border border-border bg-background font-mono font-semibold text-foreground text-xs shadow-md',
+        'border-border bg-background text-foreground z-50 min-w-[8rem] overflow-hidden border font-mono text-xs font-semibold shadow-md',
         className,
       )}
       {...props}
@@ -34,7 +34,7 @@ const MenuItem = ({
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex w-full cursor-default select-none items-center gap-2 px-2 py-1.5 outline-none focus:bg-primary focus:text-primary-foreground data-[disabled]:pointer-events-none data-[highlighted]:bg-primary data-[highlighted]:text-primary-foreground data-disabled:opacity-50 [&_svg:not([class*=size-])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+      'focus:bg-primary focus:text-primary-foreground data-[highlighted]:bg-primary data-[highlighted]:text-primary-foreground relative flex w-full cursor-default items-center gap-2 px-2 py-1.5 outline-none select-none data-disabled:opacity-50 data-[disabled]:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=size-])]:size-4',
       variant === 'destructive' &&
         'text-destructive focus:bg-destructive/10 focus:text-destructive data-[highlighted]:bg-destructive/10 data-[highlighted]:text-destructive',
       className,

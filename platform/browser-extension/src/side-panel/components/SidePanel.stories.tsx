@@ -221,7 +221,7 @@ const SidePanelShell = ({
   searchBar?: React.ReactNode;
   centered?: boolean;
 }) => (
-  <div className="flex min-h-screen flex-col text-foreground">
+  <div className="text-foreground flex min-h-screen flex-col">
     {searchBar}
     <main className={`flex-1 px-3 py-2 ${centered ? 'flex items-center justify-center' : ''}`}>{children}</main>
     <Footer />
@@ -243,7 +243,7 @@ const SearchBar = ({
 }) => (
   <div className="px-3 py-2">
     <div className="relative">
-      <Search className="pointer-events-none absolute top-1/2 left-2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2 h-4 w-4 -translate-y-1/2" />
       <Input
         value={value}
         onChange={e => onChange(e.target.value)}
@@ -254,7 +254,7 @@ const SearchBar = ({
         <button
           type="button"
           onClick={onClear}
-          className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground">
+          className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer">
           <X className="h-4 w-4" />
         </button>
       )}
@@ -867,12 +867,12 @@ const SkipPermissionsBannerDemo = () => {
   const [browserTools, setBrowserTools] = useState(mockBrowserTools);
   return (
     <SidePanelShell>
-      <div className="shrink-0 border-destructive border-b-2 bg-destructive/15 px-4 py-1.5">
+      <div className="border-destructive bg-destructive/15 shrink-0 border-b-2 px-4 py-1.5">
         <div className="flex items-center gap-1.5">
-          <ShieldOff className="h-3.5 w-3.5 shrink-0 text-destructive" />
+          <ShieldOff className="text-destructive h-3.5 w-3.5 shrink-0" />
           <span className="font-head text-destructive text-xs uppercase">Approvals skipped</span>
         </div>
-        <p className="mt-0.5 text-[11px] text-foreground/70 leading-tight">
+        <p className="text-foreground/70 mt-0.5 text-[11px] leading-tight">
           AI runs tools without asking. Off tools stay off. Set by{' '}
           <code className="font-mono">OPENTABS_DANGEROUSLY_SKIP_PERMISSIONS</code>.
         </p>

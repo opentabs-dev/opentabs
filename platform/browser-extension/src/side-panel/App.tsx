@@ -405,23 +405,23 @@ const App = () => {
 
   return (
     <Tooltip.Provider>
-      <div className="flex h-screen flex-col overflow-hidden text-foreground">
+      <div className="text-foreground flex h-screen flex-col overflow-hidden">
         <ExtensionUpdateDialog open={showUpdateDialog} />
         {connected && <ConfirmationDialog confirmations={pendingConfirmations} onRespond={handleConfirmationRespond} />}
         {skipPermissions && (
-          <div className="shrink-0 border-destructive border-b-2 bg-destructive/15 px-4 py-1.5">
+          <div className="border-destructive bg-destructive/15 shrink-0 border-b-2 px-4 py-1.5">
             <div className="flex items-center gap-1.5">
-              <ShieldOff className="h-3.5 w-3.5 shrink-0 text-destructive" />
+              <ShieldOff className="text-destructive h-3.5 w-3.5 shrink-0" />
               <span className="font-head text-destructive text-xs uppercase">Approvals skipped</span>
             </div>
-            <p className="mt-0.5 text-[11px] text-foreground/70 leading-tight">
+            <p className="text-foreground/70 mt-0.5 text-[11px] leading-tight">
               AI runs tools without asking. Off tools stay off. Set by{' '}
               <code className="font-mono">OPENTABS_DANGEROUSLY_SKIP_PERMISSIONS</code>.
             </p>
             <button
               type="button"
               onClick={() => void bridgeSetSkipPermissions(false)}
-              className="mt-0.5 cursor-pointer font-head text-[11px] text-destructive underline hover:text-destructive/80">
+              className="font-head text-destructive hover:text-destructive/80 mt-0.5 cursor-pointer text-[11px] underline">
               Restore approvals
             </button>
           </div>
@@ -429,7 +429,7 @@ const App = () => {
         {showSearchBar && (
           <div className="shrink-0 px-4 pt-4 pb-2">
             <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2 h-4 w-4 -translate-y-1/2" />
               <Input
                 value={searchQuery}
                 onChange={e => handleSearchChange(e.target.value)}
@@ -441,7 +441,7 @@ const App = () => {
                   type="button"
                   aria-label="Clear search"
                   onClick={() => handleSearchChange('')}
-                  className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground">
+                  className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer">
                   <X className="h-4 w-4" />
                 </button>
               )}
@@ -527,7 +527,7 @@ const App = () => {
                 {plugins.length === 0 && failedPlugins.length === 0 && (
                   <Empty className="border-muted" role="status">
                     <Empty.Content>
-                      <Empty.Icon className="h-10 w-10 text-muted-foreground">
+                      <Empty.Icon className="text-muted-foreground h-10 w-10">
                         <Package size={40} />
                       </Empty.Icon>
                       <Empty.Title className="text-base">No Plugins Installed</Empty.Title>

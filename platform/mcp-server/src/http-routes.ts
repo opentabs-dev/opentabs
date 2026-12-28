@@ -30,15 +30,9 @@ import {
 } from './extension-protocol.js';
 import { getLogCount } from './log-buffer.js';
 import { log } from './logger.js';
-import { createGatewayMcpServer } from './mcp-gateway.js';
+import { annotateTools, createGatewayMcpServer } from './mcp-gateway.js';
 import type { McpServerInstance } from './mcp-setup.js';
-import {
-  checkToolCallable,
-  createMcpServer,
-  getAllToolsList,
-  notifyToolListChanged,
-  PLATFORM_TOOL_NAMES,
-} from './mcp-setup.js';
+import { checkToolCallable, createMcpServer, notifyToolListChanged } from './mcp-setup.js';
 import type { DispatchCallbacks, RequestHandlerExtra } from './mcp-tool-dispatch.js';
 import {
   handleBrowserToolCall,
@@ -49,6 +43,7 @@ import {
 import { performConfigReload } from './reload.js';
 import { sanitizeErrorMessage } from './sanitize-error.js';
 import { sdkVersion } from './sdk-version.js';
+import { SessionActivity } from './session-activity.js';
 import type { AuditEntry, ExtensionConnection, ServerState } from './state.js';
 import {
   assignProfileLabel,
@@ -436,23 +431,7 @@ const handleListTools = (req: Request, url: URL, state: ServerState): Response =
   const authError = checkBearerAuth(req, state.wsSecret);
   if (authError) return authError;
 
-  const pluginFilter = url.searchParams.get('plugin');
-  const allTools = getAllToolsList(state);
-
-  const annotated = allTools.map(t => {
-    if (state.cachedBrowserTools.some(bt => bt.name === t.name)) {
-      return { ...t, plugin: 'browser' };
-    }
-    if (PLATFORM_TOOL_NAMES.has(t.name)) {
-      return { ...t, plugin: 'platform' };
-    }
-    const lookup = state.registry.toolLookup.get(t.name);
-    return { ...t, plugin: lookup?.pluginName ?? 'unknown' };
-  });
-
-  const filtered = pluginFilter ? annotated.filter(t => t.plugin === pluginFilter) : annotated;
-
-  return Response.json(filtered);
+  return Response.json(annotateTools(state, url.searchParams.get('plugin') || undefined));
 };
 
 /** Tool invocation endpoint (POST /tools/:name/call) */
@@ -697,13 +676,36 @@ const handlePluginSettings = async (
   return Response.json({ ok: true });
 };
 
-/** MCP Streamable HTTP transport (/mcp — POST/GET/DELETE) */
+/** A streaming response stays active until its reader closes or cancels it. */
+const handleActiveSession = async (
+  req: Request,
+  state: ServerState,
+  transport: WebStandardStreamableHTTPServerTransport,
+): Promise<Response> => {
+  const finish = state.sessionActivity.get(transport)?.begin();
+  try {
+    const response = await transport.handleRequest(req);
+    if (!finish || !response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
+      finish?.();
+      return response;
+    }
+    const stream = new TransformStream<Uint8Array, Uint8Array>();
+    void response.body.pipeTo(stream.writable).then(finish, finish);
+    return new Response(stream.readable, { status: response.status, headers: response.headers });
+  } catch (err) {
+    finish?.();
+    throw err;
+  }
+};
+
+/** Standard and gateway clients share the HTTP lifecycle and keep separate session maps. */
 const handleMcp = async (
   req: Request,
   server: ServerAdapter,
   state: ServerState,
   transports: Map<string, WebStandardStreamableHTTPServerTransport>,
   sessionServers: McpServerInstance[],
+  endpoint: '/mcp' | '/mcp/gateway',
 ): Promise<Response> => {
   const authError = checkBearerAuth(req, state.wsSecret);
   if (authError) return authError;
@@ -721,12 +723,20 @@ const handleMcp = async (
     if (sessionId) {
       const existingTransport = transports.get(sessionId);
       if (existingTransport) {
-        return existingTransport.handleRequest(req);
+        return handleActiveSession(req, state, existingTransport);
       }
     }
 
-    // New session — rate-limit session creation to prevent resource exhaustion
-    if (!checkEndpointRateLimit(state, '/mcp-session-create', 5)) {
+    // Restore each known dev session once, without spending new-client capacity.
+    // A stale ID must give clients a 404 so they can re-initialize.
+    const restoring = sessionId && state.restoringSessions.delete(sessionId);
+    if (sessionId && !restoring) {
+      return Response.json(
+        { jsonrpc: '2.0', error: { code: -32600, message: 'Session not found' }, id: null },
+        { status: 404 },
+      );
+    }
+    if (!restoring && !checkEndpointRateLimit(state, `${endpoint}-session-create`, 5)) {
       return new Response('Too Many Requests', { status: 429, headers: { 'Retry-After': '60' } });
     }
 
@@ -736,6 +746,7 @@ const handleMcp = async (
       let sessionServer: McpServerInstance | null = null;
 
       const removeSession = (): void => {
+        state.sessionActivity.delete(transport);
         if (sessionServer) {
           const idx = sessionServers.indexOf(sessionServer);
           if (idx !== -1) sessionServers.splice(idx, 1);
@@ -747,8 +758,10 @@ const handleMcp = async (
         sessionIdGenerator: () => crypto.randomUUID(),
         onsessioninitialized: (sid: string) => {
           transports.set(sid, transport);
+          state.sessionActivity.set(transport, new SessionActivity());
           // Track which transport this session is connected to for stale sweep
           if (sessionServer) {
+            sessionServers.push(sessionServer);
             state.sessionTransportIds.set(sessionServer, sid);
           }
           log.info(`MCP client connected (session: ${sid})`);
@@ -768,27 +781,17 @@ const handleMcp = async (
       };
 
       try {
-        sessionServer = await createMcpServer(state);
-        sessionServers.push(sessionServer);
+        sessionServer = await (endpoint === '/mcp' ? createMcpServer(state) : createGatewayMcpServer(state));
         await sessionServer.connect(transport);
-        return await transport.handleRequest(req, { parsedBody: body });
+        const response = await transport.handleRequest(req, { parsedBody: body });
+        // The SDK can reject the handshake with an HTTP error without throwing.
+        if (!response.ok || !transport.sessionId) await transport.close();
+        return response;
       } catch (err) {
         removeSession();
+        await transport.close();
         throw err;
       }
-    }
-
-    if (sessionId) {
-      // Session ID was provided but not found — stale/expired session.
-      // MCP spec (2025-03-26) §3: respond with 404 so clients auto-reconnect.
-      return Response.json(
-        {
-          jsonrpc: '2.0',
-          error: { code: -32600, message: 'Session not found' },
-          id: null,
-        },
-        { status: 404 },
-      );
     }
 
     return Response.json(
@@ -810,130 +813,7 @@ const handleMcp = async (
     }
     const getTransport = transports.get(sessionId);
     if (getTransport) {
-      return getTransport.handleRequest(req);
-    }
-    return new Response('Session not found', { status: 404 });
-  }
-
-  if (req.method === 'DELETE') {
-    if (!sessionId) {
-      return new Response('Method Not Allowed', { status: 405 });
-    }
-    const delTransport = transports.get(sessionId);
-    if (delTransport) {
-      return delTransport.handleRequest(req);
-    }
-    return new Response('Session not found', { status: 404 });
-  }
-
-  return new Response('Method not allowed', { status: 405 });
-};
-
-/** MCP Gateway Streamable HTTP transport (/mcp/gateway — POST/GET/DELETE) */
-const handleGatewayMcp = async (
-  req: Request,
-  server: ServerAdapter,
-  state: ServerState,
-  transports: Map<string, WebStandardStreamableHTTPServerTransport>,
-  sessionServers: McpServerInstance[],
-): Promise<Response> => {
-  const authError = checkBearerAuth(req, state.wsSecret);
-  if (authError) return authError;
-  server.timeout(req, 0);
-
-  const sessionId = req.headers.get('mcp-session-id');
-
-  if (req.method === 'POST') {
-    if (sessionId) {
-      const existingTransport = transports.get(sessionId);
-      if (existingTransport) {
-        return existingTransport.handleRequest(req);
-      }
-    }
-
-    if (!checkEndpointRateLimit(state, '/mcp/gateway-session-create', 5)) {
-      return new Response('Too Many Requests', { status: 429, headers: { 'Retry-After': '60' } });
-    }
-
-    const body: unknown = await req.json().catch(() => null);
-    if (body && isInitializeRequest(body)) {
-      let sessionServer: McpServerInstance | null = null;
-
-      const removeSession = (): void => {
-        if (sessionServer) {
-          const idx = sessionServers.indexOf(sessionServer);
-          if (idx !== -1) sessionServers.splice(idx, 1);
-          sessionServer = null;
-        }
-      };
-
-      const transport = new WebStandardStreamableHTTPServerTransport({
-        sessionIdGenerator: () => crypto.randomUUID(),
-        onsessioninitialized: (sid: string) => {
-          transports.set(sid, transport);
-          if (sessionServer) {
-            state.sessionTransportIds.set(sessionServer, sid);
-          }
-          log.info(`MCP gateway client connected (session: ${sid})`);
-        },
-        onsessionclosed: (sid: string) => {
-          transports.delete(sid);
-          removeSession();
-          log.info(`MCP gateway client disconnected (session: ${sid})`);
-        },
-      });
-
-      transport.onclose = () => {
-        if (transport.sessionId) {
-          transports.delete(transport.sessionId);
-        }
-        removeSession();
-      };
-
-      try {
-        sessionServer = await createGatewayMcpServer(state);
-        sessionServers.push(sessionServer);
-        await sessionServer.connect(transport);
-        return await transport.handleRequest(req, { parsedBody: body });
-      } catch (err) {
-        removeSession();
-        throw err;
-      }
-    }
-
-    if (sessionId) {
-      // Session ID was provided but not found — stale/expired session.
-      // MCP spec (2025-03-26) §3: respond with 404 so clients auto-reconnect.
-      return Response.json(
-        {
-          jsonrpc: '2.0',
-          error: { code: -32600, message: 'Session not found' },
-          id: null,
-        },
-        { status: 404 },
-      );
-    }
-
-    return Response.json(
-      {
-        jsonrpc: '2.0',
-        error: {
-          code: -32600,
-          message: 'Bad Request: missing session or not an initialize request',
-        },
-        id: null,
-      },
-      { status: 400 },
-    );
-  }
-
-  if (req.method === 'GET') {
-    if (!sessionId) {
-      return new Response('Method Not Allowed', { status: 405 });
-    }
-    const getTransport = transports.get(sessionId);
-    if (getTransport) {
-      return getTransport.handleRequest(req);
+      return handleActiveSession(req, state, getTransport);
     }
     return new Response('Session not found', { status: 404 });
   }
@@ -1082,8 +962,8 @@ const createHandleFetch =
     if (url.pathname === '/__test/simulate-server-update' && req.method === 'POST')
       return handleTestSimulateServerUpdate(req, state);
     if (url.pathname === '/mcp/gateway')
-      return handleGatewayMcp(req, server, state, gatewayTransports, gatewaySessionServers);
-    if (url.pathname === '/mcp') return handleMcp(req, server, state, transports, sessionServers);
+      return handleMcp(req, server, state, gatewayTransports, gatewaySessionServers, '/mcp/gateway');
+    if (url.pathname === '/mcp') return handleMcp(req, server, state, transports, sessionServers, '/mcp');
 
     // OAuth discovery probes: the MCP SDK's parseErrorResponse() expects JSON
     // responses from well-known endpoints. Return RFC 8414-compatible 404 JSON.
@@ -1191,8 +1071,9 @@ const createHandleWsClose =
       );
 
       // Remove browser tab ownership entries for the disconnected connection
-      for (const [tabId, connId] of state.browserTabOwnership) {
-        if (connId === closedConn.connectionId) {
+      for (const [tabId, owners] of state.browserTabOwnership) {
+        owners.delete(closedConn.connectionId);
+        if (owners.size === 0) {
           state.browserTabOwnership.delete(tabId);
         }
       }
@@ -1273,6 +1154,12 @@ const sweepStaleSessions = (
   sessionServers: McpServerInstance[],
 ): number => {
   let swept = 0;
+  const now = Date.now();
+  for (const [transport, activity] of state.sessionActivity) {
+    if (!activity.expired(now)) continue;
+    state.sessionActivity.delete(transport);
+    void transport.close().catch(err => log.warn('Failed to close idle MCP transport:', err));
+  }
 
   for (let i = sessionServers.length - 1; i >= 0; i--) {
     const srv = sessionServers[i];

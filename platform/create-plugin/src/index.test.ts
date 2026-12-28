@@ -297,8 +297,12 @@ describe('create-opentabs-plugin CLI', () => {
           NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --max-old-space-size=6144`.trim(),
         };
 
-        // shell: true is required on Windows where npm is a .cmd script
-        const spawnOpts = { cwd: projectDir, env: buildEnv, shell: true } as const;
+        const spawnOpts = {
+          cwd: projectDir,
+          env: buildEnv,
+          shell: process.platform === 'win32',
+          windowsHide: true,
+        } as const;
 
         // npm install
         const install = spawnSync('npm', ['install'], spawnOpts);

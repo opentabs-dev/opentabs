@@ -4,5 +4,5 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["build-*.ts", "esbuild-plugin-babel.d.ts", "../../scripts/dev-reload-constants.ts"]
+  "include": ["build-*.ts", "../../scripts/dev-reload-constants.ts"]
 }

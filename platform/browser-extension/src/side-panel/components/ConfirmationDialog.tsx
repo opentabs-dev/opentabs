@@ -72,7 +72,7 @@ const ConfirmationDialog = ({ confirmations, onRespond }: ConfirmationDialogProp
               {current.params && Object.keys(current.params).length > 0 && (
                 <details className="mt-2">
                   <summary className="cursor-pointer text-xs">Parameters</summary>
-                  <pre className="mt-1 max-h-40 overflow-auto rounded border border-border bg-card px-2 py-1 font-mono text-xs leading-tight">
+                  <pre className="border-border bg-card mt-1 max-h-40 overflow-auto rounded border px-2 py-1 font-mono text-xs leading-tight">
                     {JSON.stringify(current.params, null, 2)}
                   </pre>
                 </details>
@@ -92,14 +92,14 @@ const ConfirmationDialog = ({ confirmations, onRespond }: ConfirmationDialogProp
             <>
               <button
                 type="button"
-                className="mr-auto cursor-pointer font-mono text-muted-foreground text-xs hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                className="text-muted-foreground hover:text-foreground mr-auto cursor-pointer font-mono text-xs disabled:cursor-not-allowed disabled:opacity-40"
                 disabled={safeIndex === 0}
                 onClick={() => setCurrentIndex(i => i - 1)}>
                 prev
               </button>
               <button
                 type="button"
-                className="mr-2 cursor-pointer font-mono text-muted-foreground text-xs hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                className="text-muted-foreground hover:text-foreground mr-2 cursor-pointer font-mono text-xs disabled:cursor-not-allowed disabled:opacity-40"
                 disabled={safeIndex >= count - 1}
                 onClick={() => setCurrentIndex(i => i + 1)}>
                 next

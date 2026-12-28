@@ -5,10 +5,9 @@
  * With `--watch`, rebuilds automatically when tsc output in `dist/` changes.
  */
 
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import type { FSWatcher } from 'node:fs';
-import { mkdirSync, readFileSync, rmSync, statSync, watch, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { access, readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
@@ -24,11 +23,13 @@ import {
   DEFAULT_PORT,
   getConfigDir,
   getConfigPath,
+  npmSpawnOpts,
   PRE_SCRIPT_FILENAME,
   parsePluginPackageJson,
   pluginNameFromPackage,
   TOOLS_FILENAME,
   toErrorMessage,
+  watchDirectory,
 } from '@opentabs-dev/shared';
 import type { Command } from 'commander';
 import type { Plugin as EsbuildPlugin } from 'esbuild';
@@ -44,12 +45,6 @@ import {
 } from '../validate-icon.js';
 
 const DEBOUNCE_MS = 100;
-
-// Monotonically increasing counter used to cache-bust ESM imports in watch mode.
-// Each rebuild uses a unique query string (?t=N) so Node.js never returns a cached
-// module from a previous build. The cache grows by one entry per rebuild, which is
-// acceptable for a dev-only watch loop bounded by developer activity.
-let pluginCacheKey = 0;
 
 /** Write config atomically with restrictive permissions via the shared helper. */
 const atomicWriteConfig = (configPath: string, content: string): Promise<void> =>
@@ -1005,6 +1000,7 @@ if (typeof plugin.onNavigate === 'function') {
   try {
     await esbuild({
       entryPoints: [wrapperPath],
+      define: { __OPENTABS_PLUGIN_NAME__: name },
       outfile: join(outDir, ADAPTER_FILENAME),
       format: 'iife',
       platform: 'browser',
@@ -1198,7 +1194,7 @@ const runBuild = async (projectDir: string): Promise<void> => {
     const tscResult = spawnSync('tsc', [], {
       cwd: projectDir,
       env: envWithBin,
-      shell: true,
+      ...npmSpawnOpts(),
     });
     if (tscResult.error) {
       if ((tscResult.error as NodeJS.ErrnoException).code === 'ENOENT') {
@@ -1221,15 +1217,9 @@ const runBuild = async (projectDir: string): Promise<void> => {
     }
   }
 
-  // Step 2: Dynamically import the plugin module (cache-bust for watch mode rebuilds)
-  // Increment the counter before each import to guarantee a unique query string (?t=N)
-  // that Node.js has never seen before, ensuring it reads the rebuilt file from disk.
-  // pathToFileURL converts the absolute path to a file:// URL, which is required on
-  // Windows where bare paths like C:\... are not valid ESM specifiers.
-  pluginCacheKey++;
+  // Load the compiled module so the manifest reflects the TypeScript output.
   console.log(pc.dim('Loading plugin module...'));
-  const entryUrl = `${pathToFileURL(entryPoint).href}?t=${String(pluginCacheKey)}`;
-  const mod = (await import(entryUrl)) as {
+  const mod = (await import(pathToFileURL(entryPoint).href)) as {
     default?: OpenTabsPlugin;
   };
   const defaultExport = mod.default;
@@ -1421,13 +1411,21 @@ const handleBuild = async (options: { watch?: boolean }): Promise<void> => {
     console.log('');
     console.log(pc.dim(`[${formatTimestamp()}] Change detected, rebuilding...`));
     try {
-      await runBuild(projectDir);
-      // Notify server after each successful rebuild in watch mode
-      try {
-        await notifyServer();
-      } catch {
-        // Notification failures are non-fatal
-      }
+      // A fresh process loads the entire ESM dependency graph, including
+      // tool modules imported by the entry point. The CLI also notifies the server.
+      await new Promise<void>((resolveBuild, rejectBuild) => {
+        const child = spawn(process.execPath, [join(import.meta.dirname, '..', 'cli.js'), 'build'], {
+          cwd: projectDir,
+          env: { ...process.env, OPENTABS_SKIP_REGISTER: '1' },
+          stdio: 'inherit',
+          windowsHide: true,
+        });
+        child.once('error', rejectBuild);
+        child.once('close', code => {
+          if (code === 0) resolveBuild();
+          else rejectBuild(new Error(`Plugin build exited with code ${code}`));
+        });
+      });
     } catch (err: unknown) {
       console.error(pc.red(`[${formatTimestamp()}] Rebuild failed: ${toErrorMessage(err)}`));
     } finally {
@@ -1439,31 +1437,19 @@ const handleBuild = async (options: { watch?: boolean }): Promise<void> => {
     }
   };
 
-  let watcher: FSWatcher;
-  try {
-    watcher = watch(distDir, { recursive: true }, (_event, filename) => {
-      // Only react to .js file changes (tsc output), skip adapter.iife.js
-      // and temporary wrapper files to avoid rebuild loops
-      if (
-        !filename?.endsWith('.js') ||
-        filename === ADAPTER_FILENAME ||
-        filename === PRE_SCRIPT_FILENAME ||
-        filename.startsWith('_adapter_entry_') ||
-        filename.startsWith('_pre_script_setup_')
-      )
-        return;
-      if (debounceTimer) clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => void rebuild(), DEBOUNCE_MS);
-    });
-  } catch {
-    console.error(pc.red(`Error: Could not watch ${distDir}. Ensure the dist/ directory exists.`));
-    process.exit(1);
-  }
-
-  watcher.on('error', err => {
-    console.error(pc.red(`Watch error: ${toErrorMessage(err)}`));
-    console.error(pc.yellow('Watcher stopped. Restart with: opentabs-plugin build --watch'));
-    process.exit(1);
+  const watcher = watchDirectory(distDir, { recursive: true }, filename => {
+    // Only react to .js file changes (tsc output), skip adapter.iife.js
+    // and temporary wrapper files to avoid rebuild loops
+    if (
+      !filename.endsWith('.js') ||
+      filename === ADAPTER_FILENAME ||
+      filename === PRE_SCRIPT_FILENAME ||
+      filename.startsWith('_adapter_entry_') ||
+      filename.startsWith('_pre_script_setup_')
+    )
+      return;
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => void rebuild(), DEBOUNCE_MS);
   });
 
   console.log('');

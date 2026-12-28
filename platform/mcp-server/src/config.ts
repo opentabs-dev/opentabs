@@ -168,6 +168,9 @@ const KNOWN_CONFIG_KEYS = new Set([
   'settings',
   'additionalAllowedDirectories',
   'updateCheckIntervalMinutes',
+  'port',
+  'telemetry',
+  'telemetryNoticeShown',
 ]);
 
 /** Compute Levenshtein edit distance between two strings */
@@ -326,90 +329,33 @@ const saveConfig = async (state: { configWriteMutex: Promise<void> }, config: Op
   await writePromise;
 };
 
-/**
- * Persist plugin permissions to config.json.
- *
- * Reads the current config from disk, updates only the `permissions` field,
- * and writes it back atomically. This prevents stale in-memory plugin
- * paths from overwriting externally-added plugins.
- *
- * The read-modify-write is serialized via state.configWriteMutex.
- */
-const savePluginPermissions = async (
+/** Serialize a partial update while preserving CLI preferences and unrelated fields. */
+const savePluginField = async (
   state: { configWriteMutex: Promise<void> },
-  plugins: Record<string, PluginPermissionConfig>,
+  patch: Pick<OpentabsConfig, 'permissions'> | Pick<OpentabsConfig, 'settings'>,
 ): Promise<void> => {
-  const configDir = getConfigDir();
   const configPath = getConfigPath();
-  const prev = state.configWriteMutex;
-  const writePromise = (async () => {
-    await prev;
-    await mkdir(configDir, { recursive: true, mode: 0o700 });
-
-    const record = await readConfigWithRetry(configPath, 2, 50);
-    if (!record) {
-      log.warn('Cannot persist plugin permissions — config file unreadable');
+  const write = state.configWriteMutex.then(async () => {
+    const current = await readConfigWithRetry(configPath, 2, 50);
+    if (!current) {
+      log.warn('Cannot persist plugin configuration — config file unreadable');
       return;
     }
-
-    const current = parseConfigRecord(record);
-    const updated: OpentabsConfig = {
-      localPlugins: current.localPlugins,
-      localPluginDirs: current.localPluginDirs,
-      permissions: plugins,
-      settings: current.settings,
-      additionalAllowedDirectories: current.additionalAllowedDirectories,
-      version: current.version,
-      updateCheckIntervalMinutes: current.updateCheckIntervalMinutes,
-    };
-    await atomicWriteConfig(configPath, `${JSON.stringify(updated, null, 2)}\n`);
-  })();
-  // The mutex chain always fulfills so subsequent writes proceed even after a failure.
-  state.configWriteMutex = writePromise.catch(() => {});
-  await writePromise;
+    await atomicWriteConfig(configPath, `${JSON.stringify({ ...current, ...patch }, null, 2)}\n`);
+  });
+  state.configWriteMutex = write.catch(() => {});
+  await write;
 };
 
-/**
- * Persist plugin settings to config.json.
- *
- * Reads the current config from disk, updates only the `settings` field,
- * and writes it back atomically. This prevents stale in-memory plugin
- * paths or permissions from overwriting externally-added values.
- *
- * The read-modify-write is serialized via state.configWriteMutex.
- */
-const savePluginSettings = async (
+const savePluginPermissions = (
   state: { configWriteMutex: Promise<void> },
-  settings: Record<string, Record<string, unknown>>,
-): Promise<void> => {
-  const configDir = getConfigDir();
-  const configPath = getConfigPath();
-  const prev = state.configWriteMutex;
-  const writePromise = (async () => {
-    await prev;
-    await mkdir(configDir, { recursive: true, mode: 0o700 });
+  permissions: OpentabsConfig['permissions'],
+): Promise<void> => savePluginField(state, { permissions });
 
-    const record = await readConfigWithRetry(configPath, 2, 50);
-    if (!record) {
-      log.warn('Cannot persist plugin settings — config file unreadable');
-      return;
-    }
-
-    const current = parseConfigRecord(record);
-    const updated: OpentabsConfig = {
-      localPlugins: current.localPlugins,
-      localPluginDirs: current.localPluginDirs,
-      permissions: current.permissions,
-      settings,
-      additionalAllowedDirectories: current.additionalAllowedDirectories,
-      version: current.version,
-      updateCheckIntervalMinutes: current.updateCheckIntervalMinutes,
-    };
-    await atomicWriteConfig(configPath, `${JSON.stringify(updated, null, 2)}\n`);
-  })();
-  state.configWriteMutex = writePromise.catch(() => {});
-  await writePromise;
-};
+const savePluginSettings = (
+  state: { configWriteMutex: Promise<void> },
+  settings: OpentabsConfig['settings'],
+): Promise<void> => savePluginField(state, { settings });
 
 /**
  * Write auth.json to the managed extension directory so the Chrome extension
@@ -466,7 +412,6 @@ export {
   getConfigDir,
   getExtensionDir,
   getExtensionVersionFile,
-  KNOWN_CONFIG_KEYS,
   levenshtein,
   loadConfig,
   loadSecret,

@@ -8,6 +8,7 @@ import type React from 'react';
 import type { AnchorHTMLAttributes, HTMLAttributes } from 'react';
 import { Alert, Badge, Card, Text } from '@/components/retroui';
 import { cn } from '@/lib/utils';
+import { AgentSetup } from './AgentSetup';
 import { CodeBlock } from './CodeBlock';
 import { CliCommand } from './ComponentInstall';
 import {
@@ -45,12 +46,12 @@ const docComponents = {
   ul: (props: HTMLAttributes<HTMLUListElement>) => <ul className="mb-4 ml-6 list-disc space-y-1.5" {...props} />,
   ol: (props: HTMLAttributes<HTMLOListElement>) => <ol className="mb-4 ml-6 list-decimal space-y-1.5" {...props} />,
   li: ({ className, ...props }: HTMLAttributes<HTMLLIElement>) => (
-    <li className={cn('leading-relaxed [&>p:last-child]:mb-0 [&>p]:mb-2', className)} {...props} />
+    <li className={cn('leading-relaxed [&>p]:mb-2 [&>p:last-child]:mb-0', className)} {...props} />
   ),
   blockquote: (props: HTMLAttributes<HTMLQuoteElement>) => (
-    <blockquote className="my-6 border-primary border-l-4 pl-4 text-muted-foreground italic" {...props} />
+    <blockquote className="border-primary text-muted-foreground my-6 border-l-4 pl-4 italic" {...props} />
   ),
-  hr: (props: HTMLAttributes<HTMLHRElement>) => <hr className="my-8 border-border border-t-2" {...props} />,
+  hr: (props: HTMLAttributes<HTMLHRElement>) => <hr className="border-border my-8 border-t-2" {...props} />,
   // alt is passed through from MDX image syntax and spread via ...props
   img: ({ alt = '', ...props }: HTMLAttributes<HTMLImageElement> & { alt?: string }) => (
     <img alt={alt} className="mx-auto my-8 w-full max-w-[600px]" {...props} />
@@ -64,12 +65,12 @@ const docComponents = {
         href={href}
         target={target ?? '_blank'}
         rel={rel ?? 'noopener noreferrer'}
-        className="underline underline-offset-4 hover:decoration-primary"
+        className="hover:decoration-primary underline underline-offset-4"
         {...rest}>
         {children}
       </a>
     ) : (
-      <Link href={href} className="underline underline-offset-4 hover:decoration-primary" {...rest}>
+      <Link href={href} className="hover:decoration-primary underline underline-offset-4" {...rest}>
         {children}
       </Link>
     );
@@ -93,7 +94,7 @@ const docComponents = {
     return (
       <code
         className={cn(
-          'relative rounded-(--radius) border border-border/30 bg-inline-code-bg px-1.5 py-0.5 font-mono text-inline-code-fg text-sm',
+          'border-border/30 bg-inline-code-bg text-inline-code-fg relative rounded-(--radius) border px-1.5 py-0.5 font-mono text-sm',
           className,
         )}
         {...props}>
@@ -112,6 +113,11 @@ const docComponents = {
   Image,
   Card,
   Alert,
+  AgentSetup: () => (
+    <div className="my-6">
+      <AgentSetup />
+    </div>
+  ),
   CliCommand,
   ArchitectureIllustration,
   ConfigDirectory,

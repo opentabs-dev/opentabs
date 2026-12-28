@@ -216,11 +216,11 @@ const ConfigDialog = ({
           <form ref={formRef} onSubmit={e => e.preventDefault()} className="flex flex-col gap-3">
             {entries.map(([key, def]) => (
               <div key={key} className="flex flex-col gap-1">
-                <label htmlFor={`config-${key}`} className="font-mono text-foreground text-xs">
+                <label htmlFor={`config-${key}`} className="text-foreground font-mono text-xs">
                   {def.label}
                   {def.required && <span className="text-destructive"> *</span>}
                 </label>
-                {def.description && <p className="text-[11px] text-muted-foreground">{def.description}</p>}
+                {def.description && <p className="text-muted-foreground text-[11px]">{def.description}</p>}
                 {def.type === 'boolean' ? (
                   <Switch id={`config-${key}`} data-key={key} defaultChecked={resolvedSettings?.[key] === true} />
                 ) : def.type === 'select' && def.options ? (
@@ -258,7 +258,7 @@ const ConfigDialog = ({
                     className="py-1.5 text-sm"
                   />
                 )}
-                {errors[key] && <p className="text-[11px] text-destructive">{errors[key]}</p>}
+                {errors[key] && <p className="text-destructive text-[11px]">{errors[key]}</p>}
               </div>
             ))}
           </form>
@@ -326,7 +326,7 @@ const InstanceUrlField = ({
             <button
               type="button"
               onClick={() => onRemove(fieldKey, i)}
-              className="shrink-0 rounded border-2 border-border bg-card p-1 font-mono text-destructive text-xs shadow-sm transition hover:bg-muted"
+              className="border-border bg-card text-destructive hover:bg-muted shrink-0 rounded border-2 p-1 font-mono text-xs shadow-sm transition"
               aria-label="Remove instance">
               ✕
             </button>

@@ -4,13 +4,13 @@
  */
 
 import { createHash } from 'node:crypto';
-import { mkdir, readdir, unlink } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, readdir, readFile, stat, unlink } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 import { Script } from 'node:vm';
 import { atomicWrite } from '@opentabs-dev/shared';
 import { getAdaptersDir } from './config.js';
 import { log } from './logger.js';
-import type { ServerState } from './state.js';
+import type { RegisteredPlugin, ServerState } from './state.js';
 
 /**
  * Ensure the adapters directory exists, creating it if necessary.
@@ -25,6 +25,66 @@ const ensureAdaptersDir = async (state: ServerState): Promise<void> => {
 
 /** Prefix for dynamically generated exec script files */
 const EXEC_FILE_PREFIX = '__exec-';
+
+interface InstalledAdapter {
+  adapterFile: string;
+  preScriptFile?: string;
+}
+
+interface VerifiedAdapter {
+  directory: string;
+  files: InstalledAdapter;
+  stamps: Map<string, string>;
+}
+
+// Weak keys bound the cache to the lifetime of the immutable plugin objects.
+const verifiedAdapters = new WeakMap<RegisteredPlugin, VerifiedAdapter>();
+
+const fileStamp = async (path: string): Promise<string | undefined> => {
+  const info = await stat(path, { bigint: true }).catch(() => undefined);
+  return info && [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs].join('/');
+};
+
+const ensureArtifact = async (path: string, content: string): Promise<void> => {
+  // A new worker may inherit a complete, already installed set of adapters.
+  if ((await readFile(path, 'utf8').catch(() => undefined)) !== content) {
+    await atomicWrite(path, content);
+  }
+};
+
+const ensurePluginArtifacts = async (
+  plugin: RegisteredPlugin,
+  inventory: readonly string[],
+): Promise<InstalledAdapter> => {
+  const directory = getAdaptersDir();
+  const cached = verifiedAdapters.get(plugin);
+  if (cached?.directory === directory) {
+    const matches = await Promise.all(
+      Array.from(cached.stamps, async ([path, stamp]) => (await fileStamp(path)) === stamp),
+    );
+    if (matches.every(Boolean)) return cached.files;
+  }
+  const adapterFile = await writeAdapterFile(plugin.name, plugin.iife, plugin.iifeSourceMap, inventory);
+  const preScriptFile = plugin.preScript
+    ? await writePreScriptFile(plugin.name, plugin.preScript, inventory)
+    : undefined;
+  const files = { adapterFile, preScriptFile };
+  const paths = [adapterFile];
+  if (plugin.iifeSourceMap) paths.push(`${adapterFile}.map`);
+  if (preScriptFile) paths.push(preScriptFile);
+  const stamps = new Map<string, string>();
+  await Promise.all(
+    paths.map(async relative => {
+      const path = join(directory, basename(relative));
+      const stamp = await fileStamp(path);
+      if (stamp) stamps.set(path, stamp);
+    }),
+  );
+  if (stamps.size === paths.length) verifiedAdapters.set(plugin, { directory, files, stamps });
+  return files;
+};
+
+const listArtifacts = (): Promise<string[]> => readdir(getAdaptersDir()).catch(() => []);
 
 /** Escape special regex characters in a string for use in a RegExp */
 const escapeRegex = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -55,7 +115,12 @@ const timeoutRace = <T>(value: T, ms: number): { promise: Promise<T>; cancel: ()
  * Returns the relative path (e.g., "adapters/my-plugin-a1b2c3d4.js") for
  * the extension to fetch and inject.
  */
-const writeAdapterFile = async (pluginName: string, iife: string, sourceMap?: string): Promise<string> => {
+const writeAdapterFile = async (
+  pluginName: string,
+  iife: string,
+  sourceMap?: string,
+  inventory?: readonly string[],
+): Promise<string> => {
   const adaptersDir = getAdaptersDir();
   const contentHash = createHash('sha256').update(iife).digest('hex').slice(0, 8);
   const baseName = `${pluginName}-${contentHash}`;
@@ -69,22 +134,19 @@ const writeAdapterFile = async (pluginName: string, iife: string, sourceMap?: st
 
     // Write source map atomically
     const mapFinalPath = join(adaptersDir, `${baseName}.js.map`);
-    await atomicWrite(mapFinalPath, sourceMap);
+    await ensureArtifact(mapFinalPath, sourceMap);
   }
 
-  await atomicWrite(join(adaptersDir, `${baseName}.js`), content);
+  await ensureArtifact(join(adaptersDir, `${baseName}.js`), content);
 
   // Clean up old hashed versions of the same plugin now that the new file is on disk.
   // Using a regex prevents prefix collisions (e.g., plugin 'foo' must not delete
   // files for plugin 'foo-bar').
-  let entries: string[];
-  try {
-    entries = await readdir(adaptersDir);
-  } catch {
-    entries = [];
-  }
+  const entries = inventory ?? (await listArtifacts());
   const pluginFileRegex = new RegExp(`^${escapeRegex(pluginName)}-[0-9a-f]{8}\\.js(\\.map)?$`);
-  const oldFiles = entries.filter(f => pluginFileRegex.test(f) && f !== `${baseName}.js` && f !== `${baseName}.js.map`);
+  const oldFiles = entries.filter(
+    f => pluginFileRegex.test(f) && f !== `${baseName}.js` && (!sourceMap || f !== `${baseName}.js.map`),
+  );
   await Promise.allSettled(oldFiles.map(f => unlink(join(adaptersDir, f))));
 
   return `adapters/${baseName}.js`;
@@ -100,19 +162,18 @@ const writeAdapterFile = async (pluginName: string, iife: string, sourceMap?: st
  * Returns the relative path (e.g., "adapters/outlook-prescript-a1b2c3d4.js")
  * for the extension to pass into registerContentScripts.
  */
-const writePreScriptFile = async (pluginName: string, preScript: string): Promise<string> => {
+const writePreScriptFile = async (
+  pluginName: string,
+  preScript: string,
+  inventory?: readonly string[],
+): Promise<string> => {
   const adaptersDir = getAdaptersDir();
   const contentHash = createHash('sha256').update(preScript).digest('hex').slice(0, 8);
   const baseName = `${pluginName}-prescript-${contentHash}`;
 
-  await atomicWrite(join(adaptersDir, `${baseName}.js`), preScript);
+  await ensureArtifact(join(adaptersDir, `${baseName}.js`), preScript);
 
-  let entries: string[];
-  try {
-    entries = await readdir(adaptersDir);
-  } catch {
-    entries = [];
-  }
+  const entries = inventory ?? (await listArtifacts());
   const preScriptRegex = new RegExp(`^${escapeRegex(pluginName)}-prescript-[0-9a-f]{8}\\.js$`);
   const oldFiles = entries.filter(f => preScriptRegex.test(f) && f !== `${baseName}.js`);
   await Promise.allSettled(oldFiles.map(f => unlink(join(adaptersDir, f))));
@@ -125,15 +186,9 @@ const writePreScriptFile = async (pluginName: string, preScript: string): Promis
  * correspond to any plugin in the current set. Called from writeAllAdapterFiles
  * (and transitively from sendSyncFull and reloadCore) before writing new adapter files.
  */
-const cleanupStaleAdapterFiles = async (currentPluginNames: Set<string>): Promise<void> => {
+const cleanupStaleAdapterFiles = async (currentPluginNames: Set<string>): Promise<string[]> => {
   const adaptersDir = getAdaptersDir();
-  let entries: string[];
-  try {
-    entries = await readdir(adaptersDir);
-  } catch {
-    // Directory may not exist yet on first run
-    return;
-  }
+  const entries = await listArtifacts();
 
   // Strip the content hash suffix (-[0-9a-f]{8}) from hashed filenames
   // to recover the plugin name for staleness checks. Also strips the
@@ -164,7 +219,7 @@ const cleanupStaleAdapterFiles = async (currentPluginNames: Set<string>): Promis
     return false;
   });
 
-  if (staleFiles.length === 0) return;
+  if (staleFiles.length === 0) return entries;
 
   const results = await Promise.allSettled(staleFiles.map(f => unlink(join(adaptersDir, f))));
   let deleted = 0;
@@ -177,6 +232,7 @@ const cleanupStaleAdapterFiles = async (currentPluginNames: Set<string>): Promis
     }
   }
   log.info(`Cleaned up ${deleted} stale adapter file(s)`);
+  return entries;
 };
 
 // ---------------------------------------------------------------------------
@@ -303,6 +359,7 @@ export {
   deleteExecFile,
   EXEC_FILE_PREFIX,
   ensureAdaptersDir,
+  ensurePluginArtifacts,
   timeoutRace,
   writeAdapterFile,
   writeExecFile,

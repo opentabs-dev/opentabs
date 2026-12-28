@@ -81,7 +81,7 @@ const SideBySideWithSelect: Story = {
     return (
       <div className="flex items-start gap-8">
         <div>
-          <p className="mb-2 text-muted-foreground text-xs">Menu dropdown</p>
+          <p className="text-muted-foreground mb-2 text-xs">Menu dropdown</p>
           <Menu>
             <Menu.Trigger asChild>
               <Button size="sm">Open Menu</Button>
@@ -97,7 +97,7 @@ const SideBySideWithSelect: Story = {
           </Menu>
         </div>
         <div>
-          <p className="mb-2 text-muted-foreground text-xs">Select dropdown</p>
+          <p className="text-muted-foreground mb-2 text-xs">Select dropdown</p>
           <PermissionSelect value={perm} onValueChange={setPerm} disabled={false} ariaLabel="Permission" />
         </div>
       </div>

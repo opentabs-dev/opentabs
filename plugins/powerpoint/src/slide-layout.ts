@@ -46,15 +46,7 @@ export interface TextParagraph {
 }
 
 export type ShapeKind =
-  | 'textbox'
-  | 'shape'
-  | 'placeholder'
-  | 'picture'
-  | 'group'
-  | 'table'
-  | 'chart'
-  | 'graphicFrame'
-  | 'connector';
+  'textbox' | 'shape' | 'placeholder' | 'picture' | 'group' | 'table' | 'chart' | 'graphicFrame' | 'connector';
 
 export interface ShapeNode {
   /** Unique identifier within the slide (from `<p:cNvPr id="...">`). */

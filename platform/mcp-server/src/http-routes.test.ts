@@ -11,6 +11,7 @@ import {
 } from './http-routes.js';
 import type { McpServerInstance } from './mcp-setup.js';
 import { buildRegistry } from './registry.js';
+import { SESSION_IDLE_MS } from './session-activity.js';
 import type { CachedBrowserTool, ExtensionConnection, PendingDispatch } from './state.js';
 import { createState, getAnyConnection, getMergedTabMapping, STATE_SCHEMA_VERSION } from './state.js';
 import { version } from './version.js';
@@ -251,7 +252,7 @@ const createTestHandlers = (
   overrides: {
     getHotState?: () => { reloadCount: number; lastReloadTimestamp: number; lastReloadDurationMs: number } | undefined;
   } = {},
-): { handlers: HotHandlers; state: ReturnType<typeof createState>; transports: Map<string, never> } => {
+) => {
   const state = createState();
   const transports = new Map<string, never>();
   const sessionServers: McpServerInstance[] = [];
@@ -266,7 +267,7 @@ const createTestHandlers = (
     gatewaySessionServers,
     getHotState,
   });
-  return { handlers, state, transports };
+  return { handlers, state, transports, sessionServers, gatewayTransports, gatewaySessionServers };
 };
 
 /** Minimal mock server adapter (only needed for WebSocket upgrade paths, not HTTP) */
@@ -1116,6 +1117,29 @@ describe('WebSocket upgrade origin check', () => {
   });
 });
 
+test.each(['/mcp', '/mcp/gateway'])(
+  'rejected %s handshakes release both the session and the transport',
+  async endpoint => {
+    const { handlers, sessionServers, gatewaySessionServers, transports, gatewayTransports } = createTestHandlers();
+    const response = await handlers.fetch(
+      new Request(`http://localhost${endpoint}`, {
+        method: 'POST',
+        headers: { Host: 'localhost', 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'initialize',
+          params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'test', version: '1' } },
+        }),
+      }),
+      mockServer,
+    );
+    expect(response?.status).toBe(406);
+    expect(sessionServers.length + gatewaySessionServers.length).toBe(0);
+    expect(transports.size + gatewayTransports.size).toBe(0);
+  },
+);
+
 describe('/mcp session creation rate limiting', () => {
   test('returns 429 after 5 new session attempts per minute', async () => {
     const { handlers, state } = createTestHandlers();
@@ -1143,33 +1167,87 @@ describe('/mcp session creation rate limiting', () => {
     expect(res.headers.get('Retry-After')).toBe('60');
   });
 
-  test('unknown session IDs fall through to rate-limited new session path', async () => {
-    const { handlers, state } = createTestHandlers();
-    state.wsSecret = null;
-
-    // Exhaust the rate limit with new session attempts
-    for (let i = 0; i < 5; i++) {
-      const req = new Request('http://localhost:9876/mcp', {
-        method: 'POST',
-        headers: { Host: 'localhost:9876', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ not: 'an initialize request' }),
-      });
-      await handlers.fetch(req, mockServer);
+  test.each(['/mcp', '/mcp/gateway'])('stale IDs leave fresh %s initialization capacity available', async endpoint => {
+    const { handlers } = createTestHandlers();
+    for (let i = 0; i < 6; i++) {
+      const response = await handlers.fetch(
+        new Request(`http://localhost${endpoint}`, {
+          method: 'POST',
+          headers: { Host: 'localhost', 'mcp-session-id': `expired-${i}` },
+          body: '{}',
+        }),
+        mockServer,
+      );
+      expect(response?.status).toBe(404);
     }
+    const response = await handlers.fetch(
+      new Request(`http://localhost${endpoint}`, {
+        method: 'POST',
+        headers: {
+          Host: 'localhost',
+          'Content-Type': 'application/json',
+          Accept: 'application/json, text/event-stream',
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'initialize',
+          params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'test', version: '1' } },
+        }),
+      }),
+      mockServer,
+    );
+    expect(response?.status).toBe(200);
+    await response?.text();
+  });
 
-    // A request with an unknown session ID falls through to the new session path
-    // and is subject to the same rate limit
-    const req = new Request('http://localhost:9876/mcp', {
-      method: 'POST',
-      headers: {
-        Host: 'localhost:9876',
-        'Content-Type': 'application/json',
-        'mcp-session-id': 'non-existent-session',
-      },
-      body: JSON.stringify({ method: 'tools/list' }),
-    });
-    const res = (await handlers.fetch(req, mockServer)) as Response;
-    expect(res.status).toBe(429);
+  test.each(['/mcp', '/mcp/gateway'])('idle sweep releases %s after the active SSE stream closes', async endpoint => {
+    const { handlers, state, transports, sessionServers, gatewayTransports, gatewaySessionServers } =
+      createTestHandlers();
+    const url = `http://localhost${endpoint}`;
+    const response = await handlers.fetch(
+      new Request(url, {
+        method: 'POST',
+        headers: {
+          Host: 'localhost',
+          'Content-Type': 'application/json',
+          Accept: 'application/json, text/event-stream',
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'initialize',
+          params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'test', version: '1' } },
+        }),
+      }),
+      mockServer,
+    );
+    const id = response?.headers.get('mcp-session-id');
+    if (!id) throw new Error('Missing session');
+    await response?.text();
+    const stream = await handlers.fetch(
+      new Request(url, { headers: { Host: 'localhost', Accept: 'text/event-stream', 'mcp-session-id': id } }),
+      mockServer,
+    );
+    expect(stream?.status).toBe(200);
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now + SESSION_IDLE_MS + 5);
+    try {
+      sweepStaleSessions(state, transports, sessionServers);
+      expect(state.sessionActivity.size).toBe(1);
+      await stream?.body?.cancel();
+      await new Promise(resolve => setImmediate(resolve));
+      sweepStaleSessions(state, transports, sessionServers);
+      expect(state.sessionActivity.size).toBe(1);
+      clock.mockReturnValue(now + 2 * SESSION_IDLE_MS + 10);
+      sweepStaleSessions(state, transports, sessionServers);
+      await new Promise(resolve => setImmediate(resolve));
+      expect(state.sessionActivity.size).toBe(0);
+      expect(transports.size + gatewayTransports.size).toBe(0);
+      expect(sessionServers.length + gatewaySessionServers.length).toBe(0);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   test('does not rate-limit GET requests to /mcp', async () => {

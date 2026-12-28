@@ -16,6 +16,12 @@ export {
 } from './generated/browser-tools-catalog.js';
 
 // ---------------------------------------------------------------------------
+// Instructions shared by local AI clients and the MCP server
+// ---------------------------------------------------------------------------
+
+export { GATEWAY_DISCOVERY, OPENTABS_GUIDANCE } from './agent-guidance.js';
+
+// ---------------------------------------------------------------------------
 // Chrome tab group colors — single source of truth
 // ---------------------------------------------------------------------------
 
@@ -33,6 +39,7 @@ export {
   safeChmod,
   sanitizeEnv,
 } from './cross-platform.js';
+export { watchDirectory } from './watch-directory.js';
 
 // ---------------------------------------------------------------------------
 // Error utilities
@@ -258,6 +265,18 @@ export interface WirePluginPayload {
   iconInactiveSvg?: string;
 }
 
+/** Match a concrete instance host, including its non-default port. */
+export const matchesInstanceUrl = (url: string, pattern: string): boolean => {
+  const host = /^(?:\*|https?|wss?):\/\/([^*/]+)\//.exec(pattern)?.[1];
+  if (!host) return false;
+  const normalize = (value: string) => value.replace(/^(?:127\.0\.0\.1|\[::1\])(?=:|$)/, 'localhost');
+  try {
+    return normalize(new URL(url).host) === normalize(host);
+  } catch {
+    return false;
+  }
+};
+
 /** sync.full notification: server → extension (all plugins on connect) */
 export interface SyncFullParams {
   plugins: WirePluginPayload[];
@@ -265,6 +284,7 @@ export interface SyncFullParams {
 
 /** tool.dispatch request: server → extension */
 export interface ToolDispatchParams {
+  instancePattern?: string;
   /** Plugin name (e.g. "googledocs") */
   plugin: string;
   /** Tool base name without plugin prefix (e.g. "get_document") */

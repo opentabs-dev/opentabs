@@ -52,11 +52,11 @@
     "@opentabs-dev/plugin-sdk": "^0.0.115"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.4.6",
+    "@biomejs/biome": "2.6.12",
     "@opentabs-dev/plugin-tools": "^0.0.115",
-    "jiti": "^2.6.1",
-    "typescript": "^6.0.3",
-    "zod": "^4.0.0"
+    "jiti": "^2.7.0",
+    "typescript": "^7.1.2",
+    "zod": "^4.6.7"
   },
   "repository": {
     "type": "git",

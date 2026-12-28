@@ -243,7 +243,7 @@ const PluginCard = ({
           disabled={isUnconfigured}
           className={`focus-ring flex min-w-0 flex-1 items-center gap-2 py-2 pr-0 pl-2 [&[data-state=open]>svg]:rotate-180 ${isUnconfigured ? 'cursor-default' : 'cursor-pointer'}`}>
           <div
-            className={`flex min-w-0 flex-1 items-center gap-1.5 truncate font-head text-sm ${inactive ? 'text-muted-foreground' : 'text-foreground'}`}>
+            className={`font-head flex min-w-0 flex-1 items-center gap-1.5 truncate text-sm ${inactive ? 'text-muted-foreground' : 'text-foreground'}`}>
             {plugin.displayName}
             {plugin.source === 'local' && (
               <Badge variant="default" size="sm" className="align-middle">
@@ -253,7 +253,7 @@ const PluginCard = ({
             {!plugin.reviewed && (
               <Tooltip>
                 <Tooltip.Trigger asChild>
-                  <ShieldQuestionMark className="inline-block h-3.5 w-3.5 align-middle text-muted-foreground" />
+                  <ShieldQuestionMark className="text-muted-foreground inline-block h-3.5 w-3.5 align-middle" />
                 </Tooltip.Trigger>
                 <Tooltip.Content>This plugin version has not been reviewed</Tooltip.Content>
               </Tooltip>
@@ -261,7 +261,7 @@ const PluginCard = ({
             {plugin.hasPreScript && (
               <Tooltip>
                 <Tooltip.Trigger asChild>
-                  <FileCode className="inline-block h-3.5 w-3.5 align-middle text-muted-foreground" />
+                  <FileCode className="text-muted-foreground inline-block h-3.5 w-3.5 align-middle" />
                 </Tooltip.Trigger>
                 <Tooltip.Content>This plugin runs a pre-script at document_start in MAIN world</Tooltip.Content>
               </Tooltip>
@@ -308,7 +308,7 @@ const PluginCard = ({
       <Accordion.Content className="border-border border-t">
         {isUnconfigured ? (
           <div className="flex flex-col items-center gap-2 px-3 py-4">
-            <p className="text-center text-muted-foreground text-xs">This plugin requires configuration before use.</p>
+            <p className="text-muted-foreground text-center text-xs">This plugin requires configuration before use.</p>
             <Button size="sm" onClick={() => setConfigOpen(true)}>
               <Settings className="mr-1.5 h-3.5 w-3.5" />
               Configure
@@ -317,15 +317,15 @@ const PluginCard = ({
         ) : (
           <>
             {toolFilter && (
-              <div className="mb-1 px-3 pt-2 text-muted-foreground text-xs">
+              <div className="text-muted-foreground mb-1 px-3 pt-2 text-xs">
                 {visibleTools.length} of {pluginTools.length} tools
               </div>
             )}
             {toolGroups !== null
               ? toolGroups.map(group => (
                   <div key={group.name} className="[&:not(:first-child)]:mt-2">
-                    <div className="border-border border-b border-l-2 border-l-primary bg-muted/30 px-3 py-1">
-                      <span className="font-head text-muted-foreground text-xs uppercase tracking-wider">
+                    <div className="border-border border-l-primary bg-muted/30 border-b border-l-2 px-3 py-1">
+                      <span className="font-head text-muted-foreground text-xs tracking-wider uppercase">
                         {group.name}
                       </span>
                     </div>
@@ -352,14 +352,14 @@ const PluginCard = ({
         <Dialog.Content onInteractOutside={(e: Event) => e.preventDefault()}>
           <Dialog.Header>Unreviewed Plugin</Dialog.Header>
           <Dialog.Body>
-            <p className="font-mono text-foreground text-sm">
+            <p className="text-foreground font-mono text-sm">
               {plugin.displayName} v{plugin.version}
             </p>
-            <p className="mt-2 text-foreground text-sm">
+            <p className="text-foreground mt-2 text-sm">
               This plugin version has not been reviewed. You can ask your AI agent to review the adapter code by saying
               &ldquo;review the {plugin.name} plugin&rdquo; in your chat.
             </p>
-            <p className="mt-2 text-muted-foreground text-xs">You can also enable it now without review.</p>
+            <p className="text-muted-foreground mt-2 text-xs">You can also enable it now without review.</p>
           </Dialog.Body>
           <Dialog.Footer>
             <Dialog.Close asChild>

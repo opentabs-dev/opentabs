@@ -157,7 +157,7 @@ const PluginIcon = ({
           height: size,
           backgroundColor: getAvatarVar(pluginName),
         }}>
-        <span className="select-none font-head text-white leading-none" style={{ fontSize, letterSpacing: '-0.02em' }}>
+        <span className="font-head leading-none text-white select-none" style={{ fontSize, letterSpacing: '-0.02em' }}>
           {letter}
         </span>
       </div>

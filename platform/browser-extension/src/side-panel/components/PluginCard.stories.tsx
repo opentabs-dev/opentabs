@@ -191,7 +191,7 @@ const OpenTabThemePair: Story = {
   render: () => (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <span className="font-mono text-muted-foreground text-xs">Light</span>
+        <span className="text-muted-foreground font-mono text-xs">Light</span>
         <div style={lightVars}>
           <Accordion type="multiple" defaultValue={['slack']}>
             <OpenTabThemePairDemo />
@@ -199,7 +199,7 @@ const OpenTabThemePair: Story = {
         </div>
       </div>
       <div className="flex flex-col gap-1">
-        <span className="font-mono text-muted-foreground text-xs">Dark</span>
+        <span className="text-muted-foreground font-mono text-xs">Dark</span>
         <div style={darkVars}>
           <Accordion type="multiple" defaultValue={['slack']}>
             <OpenTabThemePairDemo />
@@ -723,7 +723,7 @@ const UnreviewedOffDemo = () => {
   if (!plugin) return null;
   return (
     <div>
-      <p className="mb-2 text-muted-foreground text-xs">
+      <p className="text-muted-foreground mb-2 text-xs">
         Change permission from Off to Ask or Auto to see the confirmation dialog:
       </p>
       <PluginCard plugin={plugin} activeTools={new Set()} setPlugins={setPlugins} />
@@ -746,7 +746,7 @@ const ThemePair: Story = {
   render: () => (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <span className="font-mono text-muted-foreground text-xs">Light</span>
+        <span className="text-muted-foreground font-mono text-xs">Light</span>
         <div style={lightVars}>
           <Accordion type="multiple" defaultValue={['slack']}>
             <ThemePairDemo />
@@ -754,7 +754,7 @@ const ThemePair: Story = {
         </div>
       </div>
       <div className="flex flex-col gap-1">
-        <span className="font-mono text-muted-foreground text-xs">Dark</span>
+        <span className="text-muted-foreground font-mono text-xs">Dark</span>
         <div style={darkVars}>
           <Accordion type="multiple" defaultValue={['slack']}>
             <ThemePairDemo />

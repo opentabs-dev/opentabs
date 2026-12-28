@@ -2,15 +2,20 @@
 
 ## Overview
 
-User-facing CLI (`opentabs`), installed via `npm install -g @opentabs-dev/cli`. Runs on Node.js 22+. Commands: `start`, `status`, `audit`, `doctor`, `logs`, `plugin create/search`, `config show/set/path`. The `opentabs start` command auto-initializes config and the Chrome extension on first run, then launches the MCP server (via `node`). The `opentabs logs --plugin <name>` flag filters output to only show logs from a specific plugin. The `opentabs audit` command shows recent tool invocation history from the server's audit log. The `opentabs plugin search [query]` command searches the npm registry for available plugins.
+User-facing CLI (`opentabs`), installed via `npm install -g @opentabs-dev/cli`. Runs on Node.js 22.22+. Use `opentabs --help` to list commands. The `opentabs start` command auto-initializes config and the Chrome extension on first run, then launches the MCP server (via `node`). The `opentabs logs --plugin <name>` flag filters output to only show logs from a specific plugin. The `opentabs audit` command shows recent tool invocation history from the server's audit log. The `opentabs plugin search [query]` command searches the npm registry for available plugins.
 
 ## Key Files
 
 ```
 platform/cli/src/
 ├── cli.ts         # Entry point — `opentabs` binary
-└── commands/      # start, status, doctor, logs, plugin, config
+├── server-ready.ts  # Shared background startup and health checks
+└── commands/      # Command implementations
 ```
+
+## Agent setup
+
+Use `opentabs setup --dry-run --json` to preview a local stdio entry. Only `--register` calls the native client CLI. Use an isolated home and config directory when testing registration. Keep stdout machine-readable in JSON and stdio modes. `opentabs skill show` prints the optional user skill, which shares guidance with the MCP server. Run `opentabs doctor --json` to check the local environment.
 
 ## Plugin Settings Commands
 

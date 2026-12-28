@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterAll, afterEach, assert, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { RegisteredPlugin } from './state.js';
 
 // --- PostHog mock via vi.mock ---
@@ -590,8 +590,8 @@ describe('trackPluginToolUsage', () => {
     const pluginToolCall = mockCapture.mock.calls.find(
       ([args]) => (args as { event: string }).event === 'plugin_tool_used',
     );
-    expect(pluginToolCall).toBeDefined();
-    const props = (pluginToolCall?.[0] as { properties: Record<string, unknown> }).properties;
+    assert.isDefined(pluginToolCall);
+    const props = (pluginToolCall[0] as { properties: Record<string, unknown> }).properties;
     expect(props).toMatchObject({
       plugin_name: 'slack',
       plugin_version: '0.0.82',
@@ -618,7 +618,8 @@ describe('trackPluginToolUsage', () => {
     const pluginToolCall = mockCapture.mock.calls.find(
       ([args]) => (args as { event: string }).event === 'plugin_tool_used',
     );
-    const props = (pluginToolCall?.[0] as { properties: Record<string, unknown> }).properties;
+    assert.isDefined(pluginToolCall);
+    const props = (pluginToolCall[0] as { properties: Record<string, unknown> }).properties;
     expect(props.success).toBe(false);
     expect(props.error_category).toBe('auth');
     expect(props.duration_bucket).toBe('<5s');
@@ -635,7 +636,8 @@ describe('trackPluginToolUsage', () => {
     const pluginToolCall = mockCapture.mock.calls.find(
       ([args]) => (args as { event: string }).event === 'plugin_tool_used',
     );
-    const props = (pluginToolCall?.[0] as { properties: Record<string, unknown> }).properties;
+    assert.isDefined(pluginToolCall);
+    const props = (pluginToolCall[0] as { properties: Record<string, unknown> }).properties;
     expect(props.error_category).toBe('unknown');
   });
 

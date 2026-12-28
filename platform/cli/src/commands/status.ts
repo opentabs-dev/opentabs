@@ -174,9 +174,7 @@ const handleStatus = async (options: StatusOptions): Promise<void> => {
 
       if (mcpClients === 0) {
         console.log('');
-        console.log(
-          pc.dim('  No MCP clients connected. Run opentabs config show --show-secret for setup instructions.'),
-        );
+        console.log(pc.dim('  No MCP clients connected. Run opentabs setup --help for connection options.'));
       }
 
       if (pluginDetails.length > 0) {

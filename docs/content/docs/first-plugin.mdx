@@ -1,7 +1,7 @@
 ---
 title: Your First Plugin
 description: Create your first OpenTabs plugin in 10 minutes — scaffold, define a tool, build, and test.
-lastUpdated: 2026-03-10
+lastUpdated: 2026-12-27
 ---
 
 This is the part I'm most excited about.
@@ -11,7 +11,17 @@ You're going to build a working plugin from scratch. By the end, your AI agent w
 ## Prerequisites
 
 - [OpenTabs running](/docs/quick-start) (server + extension + MCP client)
-- [Node.js](https://nodejs.org) v22+ installed
+- [Node.js](https://nodejs.org) v22.22+ installed
+
+## Optional plugin development skill
+
+To add the authoring workflow to a coding agent, run the [Skills CLI](https://github.com/vercel-labs/skills) in your project and choose the target agent.
+
+```bash
+npx skills add opentabs-dev/opentabs --skill build-plugin
+```
+
+Ask the agent to scaffold a plugin for your test site with one read-only tool and verify its schema. For guidance on using installed plugins, see [the runtime Agent Skill](/docs/quick-start#optional-agent-skill).
 
 ## 1. Scaffold the project
 

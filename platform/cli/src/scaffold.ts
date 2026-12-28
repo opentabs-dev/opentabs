@@ -183,10 +183,10 @@ const generatePackageJson = (
       '@opentabs-dev/plugin-sdk': openTabsVersion,
     },
     devDependencies: {
-      '@biomejs/biome': '2.4.5',
+      '@biomejs/biome': '2.6.12',
       '@opentabs-dev/plugin-tools': openTabsVersion,
-      jiti: '^2.6.1',
-      typescript: '^5.9.3',
+      jiti: '^2.7.0',
+      typescript: '^7.1.2',
       zod: zodVersion,
     },
   };
@@ -222,7 +222,7 @@ const TSCONFIG_CONTENT = `${JSON.stringify(
 
 const BIOME_CONFIG_CONTENT = `${JSON.stringify(
   {
-    $schema: 'https://biomejs.dev/schemas/2.4.5/schema.json',
+    $schema: 'https://biomejs.dev/schemas/2.6.12/schema.json',
     files: {
       includes: ['**', '!**/dist', '!**/*.tsbuildinfo'],
     },
@@ -247,7 +247,7 @@ const BIOME_CONFIG_CONTENT = `${JSON.stringify(
     },
     linter: {
       rules: {
-        recommended: true,
+        preset: 'recommended',
         style: {
           useConst: 'error',
           useImportType: 'error',

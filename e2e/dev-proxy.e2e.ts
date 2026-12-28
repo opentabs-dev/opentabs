@@ -272,6 +272,10 @@ test.describe('Dev proxy health during worker restart window', () => {
       const proxyPid = server.proc.pid;
       if (proxyPid === undefined) throw new Error('proxy PID is undefined');
 
+      // Exercise crash recovery on a replacement worker after an intentional reload.
+      server.triggerHotReload();
+      await waitForLog(server, 'Hot reload complete', 15_000);
+
       // Find the worker child process. Killing it directly (not via SIGUSR1)
       // lets us control the timing: the proxy detects the death and sets
       // workerPort = null.
@@ -314,7 +318,10 @@ test.describe('Dev proxy health during worker restart window', () => {
       // The proxy auto-respawns a crashed worker after a short backoff. Wait
       // for the replacement worker to report ready (the crash-respawn reuses
       // the restart path, so this also re-initializes MCP sessions).
-      await waitForLog(server, 'Worker ready on port', 15_000);
+      await waitForLog(server, 'Worker crashed — respawning', 5_000);
+      await expect
+        .poll(() => server.logs.join('\n').split('Hot reload complete').length, { timeout: 15_000 })
+        .toBeGreaterThanOrEqual(3);
 
       // Confirm the server is fully healthy after self-healing
       const finalHealth = await server.health();

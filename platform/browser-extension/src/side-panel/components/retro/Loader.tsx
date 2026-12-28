@@ -8,13 +8,13 @@ const loaderVariants = cva('flex gap-1', {
     variant: {
       default: '[&>div]:bg-primary [&>div]:border-border',
       secondary: '[&>div]:bg-secondary [&>div]:border-border',
-      outline: '[&>div]:bg-transparent [&>div]:border-border',
+      outline: '[&>div]:border-border [&>div]:bg-transparent',
       muted: '[&>div]:bg-muted-foreground [&>div]:border-muted-foreground',
     },
     size: {
-      sm: '[&>div]:w-2 [&>div]:h-2',
-      md: '[&>div]:w-3 [&>div]:h-3',
-      lg: '[&>div]:w-4 [&>div]:h-4',
+      sm: '[&>div]:h-2 [&>div]:w-2',
+      md: '[&>div]:h-3 [&>div]:w-3',
+      lg: '[&>div]:h-4 [&>div]:w-4',
     },
   },
   defaultVariants: {

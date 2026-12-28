@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { Command } from 'commander';
 import type { MockInstance } from 'vitest';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
@@ -10,6 +11,7 @@ import {
   levenshtein,
   maskSecret,
   normalizeConfigForDisplay,
+  registerConfigCommand,
   resolveStoredPluginPath,
   suggestKey,
 } from './config.js';
@@ -368,11 +370,48 @@ describe('handleSetSetting', () => {
     vi.restoreAllMocks();
   });
 
-  test('writes setting value to config.json under settings map', async () => {
-    await handleSetSetting('setting.sqlpad.instanceUrl', 'https://sqlpad.example.com', {});
+  test('writes typed settings and preserves other named instances', async () => {
+    const path = join(testDir, 'config.json');
+    const stage = 'https://stage.example.org';
+    writeFileSync(
+      path,
+      JSON.stringify({ version: 3, localPlugins: [testDir], settings: { demo: { url: { stage } } } }),
+    );
+    writeFileSync(join(testDir, 'package.json'), JSON.stringify({ name: 'opentabs-plugin-demo' }));
+    mkdirSync(join(testDir, 'dist'));
+    writeFileSync(
+      join(testDir, 'dist/tools.json'),
+      JSON.stringify({
+        configSchema: {
+          url: { type: 'url' },
+          active: { type: 'boolean' },
+          count: { type: 'number' },
+          mode: { type: 'select', options: ['first', 'second'] },
+        },
+      }),
+    );
+    await handleSetSetting('setting.demo.url', 'https://demo.example.org', {});
+    await handleSetSetting('setting.demo.active', 'false', {});
+    await handleSetSetting('setting.demo.count', '0', {});
+    await expect(handleSetSetting('setting.demo.mode', 'invalid', {})).rejects.toThrow('process.exit(1)');
+    expect(JSON.parse(await readFile(path, 'utf8')).settings.demo).toEqual({
+      url: { stage, default: 'https://demo.example.org' },
+      active: false,
+      count: 0,
+    });
+  });
 
-    const config = JSON.parse(await readFile(join(testDir, 'config.json'), 'utf-8')) as Record<string, unknown>;
-    expect(config.settings).toEqual({ sqlpad: { instanceUrl: 'https://sqlpad.example.com' } });
+  test('setting a tool to off overrides an enabled plugin', async () => {
+    const path = join(testDir, 'config.json');
+    writeFileSync(path, JSON.stringify({ permissions: { demo: { permission: 'auto' } } }));
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
+    const program = new Command();
+    registerConfigCommand(program);
+    await program.parseAsync(['config', 'set', 'tool-permission.demo.update', 'off'], { from: 'user' });
+    expect(JSON.parse(await readFile(path, 'utf8')).permissions.demo).toEqual({
+      permission: 'auto',
+      tools: { update: 'off' },
+    });
   });
 
   test('removes key when value is empty string', async () => {
@@ -418,11 +457,11 @@ describe('handleSetSetting', () => {
       'utf-8',
     );
 
-    await handleSetSetting('setting.sqlpad.instanceUrl', 'https://sqlpad.example.com', {});
+    await handleSetSetting('setting.sample.description', 'plain text', {});
 
     const config = JSON.parse(await readFile(join(testDir, 'config.json'), 'utf-8')) as Record<string, unknown>;
     const settings = config.settings as Record<string, Record<string, unknown>>;
     expect(settings.other).toEqual({ key: 'val' });
-    expect(settings.sqlpad).toEqual({ instanceUrl: 'https://sqlpad.example.com' });
+    expect(settings.sample).toEqual({ description: 'plain text' });
   });
 });

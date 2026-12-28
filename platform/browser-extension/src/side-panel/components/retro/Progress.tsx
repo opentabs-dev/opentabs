@@ -8,11 +8,11 @@ interface IProgressProps extends ProgressPrimitives.ProgressProps {
 
 const Progress = ({ className, indicatorClassName, value, ...props }: IProgressProps) => (
   <ProgressPrimitives.Root
-    className={cn('relative h-1.5 overflow-hidden rounded border border-border bg-muted', className)}
+    className={cn('border-border bg-muted relative h-1.5 overflow-hidden rounded border', className)}
     value={value}
     {...props}>
     <ProgressPrimitives.Indicator
-      className={cn('h-full bg-accent-foreground transition-all duration-200', indicatorClassName)}
+      className={cn('bg-accent-foreground h-full transition-all duration-200', indicatorClassName)}
       style={{ width: `${value ?? 0}%` }}
     />
   </ProgressPrimitives.Root>
