@@ -24,6 +24,29 @@ export function changedPlugins(packages: PackageInfo[], paths: string[]): Packag
   return packages.filter(pkg => changed.has(pkg.directory));
 }
 
+/** A partial publication advances the baseline of the successful plugins only. */
+export function pendingPlugins(
+  packages: PackageInfo[],
+  lastRelease: (pkg: PackageInfo) => string,
+  changesSince: (revision: string) => string[],
+): PackageInfo[] {
+  const groups = new Map<string, PackageInfo[]>();
+  for (const pkg of packages) {
+    const revision = lastRelease(pkg);
+    const group = groups.get(revision) ?? [];
+    group.push(pkg);
+    groups.set(revision, group);
+  }
+  if (groups.size === 1 && groups.has(''))
+    throw new Error('Cannot locate a plugin release. Fetch the full main history.');
+  const selected = new Set<PackageInfo>();
+  for (const [revision, group] of groups) {
+    const pending = revision ? changedPlugins(group, changesSince(revision)) : group;
+    for (const pkg of pending) selected.add(pkg);
+  }
+  return packages.filter(pkg => selected.has(pkg));
+}
+
 export function platformVersion(
   packages: PackageInfo[],
   requested: string | undefined,

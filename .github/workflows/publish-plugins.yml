@@ -33,6 +33,7 @@ jobs:
       github.repository == 'opentabs-dev/opentabs' && github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
         (github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_commit.message != 'chore: auto-publish plugin version bumps' &&
          github.event.workflow_run.head_repository.full_name == github.repository &&
          github.event.workflow_run.head_branch == 'main' &&
          github.event.workflow_run.head_sha == github.sha &&
@@ -85,6 +86,8 @@ jobs:
     if: needs.prepare.outputs.ready == 'true' && !inputs.dry-run
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
     permissions:
       contents: read
       id-token: write
@@ -101,6 +104,7 @@ jobs:
           name: plugins-release
           path: ${{ runner.temp }}/opentabs-release
       - name: Check main and publish the verified tarballs with npm OIDC
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -109,6 +113,8 @@ jobs:
 
   record:
     needs: [prepare, publish]
+    # Record successful packages even when another publisher needs attention.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.publish.outputs.published != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -123,13 +129,18 @@ jobs:
         with:
           name: plugins-release
           path: ${{ runner.temp }}/opentabs-release
-      - name: Restore release metadata
+      - name: Stage only published versions
+        env:
+          PUBLISHED: ${{ needs.publish.outputs.published }}
         run: |
-          patch="$RUNNER_TEMP/opentabs-release/versions.patch"
-          if [[ -s "$patch" ]]; then
-            git apply --include='plugins/*/package.json' --include='plugins/*/package-lock.json' "$patch"
-          fi
-          git add plugins/*/package.json plugins/*/package-lock.json
+          read -ra directories <<< "$PUBLISHED"
+          includes=()
+          for dir in "${directories[@]}"; do
+            [[ "$dir" =~ ^plugins/[a-z0-9][a-z0-9-]*$ ]] || exit 1
+            includes+=("--include=$dir/package.json" "--include=$dir/package-lock.json")
+          done
+          (( ${#includes[@]} > 0 )) || exit 1
+          git apply --index "${includes[@]}" "$RUNNER_TEMP/opentabs-release/versions.patch"
       - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app
         with:

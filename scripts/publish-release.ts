@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   type PackageInfo,
@@ -62,13 +62,13 @@ async function inspect({ name, version, directory }: PackageInfo) {
   const existing = metadata.versions[version];
   if (existing && !existing.dist.integrity) throw new Error(`No integrity for ${name}@${version}`);
   const decision = publishDecision(version, integrity, metadata['dist-tags'].latest, existing?.dist.integrity);
-  return { name, version, path, decision };
+  return { name, version, path, decision, directory };
 }
 
 // Check every package before publishing the first dependency.
-const checked = [];
+const checked: Awaited<ReturnType<typeof inspect>>[] = [];
 for (const candidate of candidates) checked.push(await inspect(candidate));
-publishBatch(checked, apply && target === 'plugins', ({ name, version, path, decision }) => {
+const publishOne = ({ name, version, path, decision }: (typeof checked)[number]) => {
   if (decision === 'skip') {
     console.log(`Already published with matching integrity: ${name}@${version}`);
     return;
@@ -94,4 +94,16 @@ publishBatch(checked, apply && target === 'plugins', ({ name, version, path, dec
     throw Object.assign(new Error(`npm publish failed for ${name}@${version} (${result.status})`), {
       stderr: result.stderr,
     });
-});
+};
+
+const completed: string[] = [];
+try {
+  publishBatch(checked, apply && target === 'plugins', pkg => {
+    publishOne(pkg);
+    completed.push(pkg.directory);
+  });
+} finally {
+  if (apply && target === 'plugins' && process.env.GITHUB_OUTPUT && completed.length) {
+    appendFileSync(process.env.GITHUB_OUTPUT, `published=${completed.join(' ')}\n`);
+  }
+}

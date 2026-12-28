@@ -3,6 +3,7 @@ import { packagesFor, REPOSITORY, trustStatus } from './release-packages.ts';
 import {
   changedPlugins,
   nextPatch,
+  pendingPlugins,
   platformVersion,
   publishBatch,
   publishDecision,
@@ -47,6 +48,26 @@ describe('npm release plans', () => {
       'plugins/nonexistent/src/index.ts',
     ]);
     expect(selected.map(pkg => pkg.directory).sort()).toEqual(['plugins/datadog', 'plugins/lucid', 'plugins/slack']);
+  });
+
+  test('keeps failed plugins pending across a partial release without bumping successful packages twice', () => {
+    const packages = ['first', 'second', 'third', 'new'].map(name => ({
+      name,
+      version: '0.0.1',
+      directory: `plugins/${name}`,
+    }));
+    const revisions = new Map([
+      ['first', 'partial'],
+      ['second', 'previous'],
+      ['third', 'partial'],
+    ]);
+    const changes = vi.fn((rev: string) =>
+      rev === 'previous' ? ['plugins/first/package.json', 'plugins/second/src/tool.ts'] : ['plugins/third/README.md'],
+    );
+    const selected = pendingPlugins(packages, pkg => revisions.get(pkg.name) ?? '', changes);
+    expect(selected.map(pkg => pkg.name)).toEqual(['second', 'new']);
+    expect(changes).toHaveBeenCalledTimes(2);
+    expect(() => pendingPlugins(packages, () => '', changes)).toThrow('full main history');
   });
 
   test('stable releases compare versions numerically and reject malformed versions', () => {

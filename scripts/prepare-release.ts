@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { type PackageInfo, packagesFor, parseTarget, ROOT } from './release-packages.ts';
-import { changedPlugins, nextPatch, platformVersion, withRegistryPropagation } from './release-plan.ts';
+import { nextPatch, pendingPlugins, platformVersion, withRegistryPropagation } from './release-plan.ts';
 
 const target = parseTarget(process.argv[2]);
 const stage = process.argv[3];
@@ -33,11 +33,20 @@ function plan(): PackageInfo[] {
     console.log('Waiting for the platform release commit and its CI run.');
     return [];
   }
-  // Compare with the last recorded publication, covering pushes whose CI was superseded.
-  const base = git('log', '-1', '--first-parent', '--format=%H', '--grep=^chore: auto-publish plugin version bumps');
-  if (!base) throw new Error('Cannot locate the last plugin release. Fetch the full main history.');
-  const paths = git('diff', '--name-only', base, 'HEAD', '--', 'plugins/').split('\n');
-  const selected = changedPlugins(packages, paths);
+  const selected = pendingPlugins(
+    packages,
+    pkg =>
+      git(
+        'log',
+        '-1',
+        '--first-parent',
+        '--format=%H',
+        '--grep=^chore: auto-publish plugin version bumps',
+        '--',
+        `${pkg.directory}/package.json`,
+      ),
+    revision => git('diff', '--name-only', revision, 'HEAD', '--', 'plugins/').split('\n'),
+  );
   return selected.map(pkg => ({ ...pkg, version: nextPatch(pkg.version) }));
 }
 
