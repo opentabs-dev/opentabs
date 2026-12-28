@@ -12,7 +12,7 @@ const DialogOverlay = ({ className, ref, ...props }: ComponentProps<typeof Dialo
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      'data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 fixed inset-0 z-50 bg-black/80 font-head data-[state=closed]:animate-out data-[state=open]:animate-in',
+      'data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 font-head data-[state=closed]:animate-out data-[state=open]:animate-in fixed inset-0 z-50 bg-black/80',
       className,
     )}
     {...props}
@@ -25,7 +25,7 @@ const DialogContent = ({ className, children, ref, ...props }: ComponentProps<ty
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 fixed top-1/2 left-1/2 z-50 grid w-full max-w-sm -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded border-2 border-border bg-background shadow-md duration-200 data-[state=closed]:animate-out data-[state=open]:animate-in',
+        'data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 border-border bg-background data-[state=closed]:animate-out data-[state=open]:animate-in fixed top-1/2 left-1/2 z-50 grid w-full max-w-sm -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded border-2 shadow-md duration-200',
         className,
       )}
       {...props}>
@@ -42,7 +42,7 @@ const DialogHeader = ({ className, children, ref, ...props }: ComponentProps<'di
   <div
     ref={ref}
     className={cn(
-      'flex min-h-10 items-center justify-between border-border border-b-2 bg-primary px-4 text-primary-foreground',
+      'border-border bg-primary text-primary-foreground flex min-h-10 items-center justify-between border-b-2 px-4',
       className,
     )}
     {...props}>
@@ -60,7 +60,7 @@ const DialogBody = ({ className, ref, ...props }: ComponentProps<'div'>) => (
 const DialogFooter = ({ className, ref, ...props }: ComponentProps<'div'>) => (
   <div
     ref={ref}
-    className={cn('flex items-center justify-end gap-2 border-border border-t-2 px-4 py-2', className)}
+    className={cn('border-border flex items-center justify-end gap-2 border-t-2 px-4 py-2', className)}
     {...props}
   />
 );

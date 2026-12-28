@@ -3,7 +3,7 @@ import { cva } from 'class-variance-authority';
 import type { HTMLAttributes } from 'react';
 import { cn } from '../../lib/cn';
 
-const badgeVariants = cva('inline-block rounded font-medium leading-none', {
+const badgeVariants = cva('inline-block rounded leading-none font-medium', {
   variants: {
     variant: {
       default: 'bg-muted text-muted-foreground',

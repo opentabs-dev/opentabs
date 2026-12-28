@@ -6,8 +6,9 @@
  */
 
 import type { ChildProcess } from 'node:child_process';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
+import { createServer } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
@@ -42,8 +43,8 @@ interface BridgeProcess {
 /**
  * Spawn the stdio bridge as a child process connected to an existing MCP server.
  */
-const spawnBridge = (port: number, configDir: string): BridgeProcess => {
-  const proc = spawn('node', [CLI_ENTRY, 'start', '--stdio', '--port', String(port)], {
+const spawnBridge = (port: number, configDir: string, flags: string[] = []): BridgeProcess => {
+  const proc = spawn('node', [CLI_ENTRY, 'start', '--stdio', '--port', String(port), ...flags], {
     stdio: ['pipe', 'pipe', 'pipe'],
     env: {
       ...process.env,
@@ -261,4 +262,51 @@ test.describe('stdio bridge', () => {
       if (configDir) cleanupTestConfigDir(configDir);
     }
   });
+});
+
+test('first stdio connection starts a server and exposes the gateway without secret output', async () => {
+  const server = createServer();
+  const port = await new Promise<number>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      if (!address || typeof address === 'string') throw new Error('Expected a TCP port');
+      server.close(() => resolve(address.port));
+    });
+  });
+  const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opentabs-stdio-first-'));
+  const bridge = spawnBridge(port, configDir, ['--gateway']);
+  let diagnostics = '';
+  bridge.proc.stderr?.on('data', chunk => {
+    diagnostics += String(chunk);
+  });
+  try {
+    bridge.send({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'test', version: '1' } },
+    });
+    const initialized = await bridge.waitForResponse(1, 25000);
+    expect(initialized.result).toMatchObject({ serverInfo: { name: 'opentabs-gateway' } });
+    bridge.send({ jsonrpc: '2.0', method: 'notifications/initialized' });
+    bridge.send({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
+    const result = (await bridge.waitForResponse(2)).result as { tools: { name: string }[] };
+    expect(result.tools.map(t => t.name).sort()).toEqual(['opentabs_call', 'opentabs_list_tools']);
+    expect(fs.existsSync(path.join(configDir, 'extension', 'manifest.json'))).toBe(true);
+    const auth = JSON.parse(fs.readFileSync(path.join(configDir, 'extension', 'auth.json'), 'utf8')) as {
+      secret: string;
+    };
+    expect(diagnostics).not.toContain(auth.secret);
+  } finally {
+    await bridge.kill();
+    if (fs.existsSync(path.join(configDir, 'server.pid'))) {
+      execFileSync(process.execPath, [CLI_ENTRY, 'stop', '--port', String(port)], {
+        env: { ...process.env, OPENTABS_CONFIG_DIR: configDir },
+        stdio: 'ignore',
+        timeout: 15000,
+      });
+    }
+    cleanupTestConfigDir(configDir);
+  }
 });

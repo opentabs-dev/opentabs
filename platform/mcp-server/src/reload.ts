@@ -32,8 +32,8 @@ import { pruneStaleBuffers } from './log-buffer.js';
 import { log } from './logger.js';
 import type { McpServerInstance } from './mcp-setup.js';
 import { notifyToolListChanged, rebuildCachedBrowserTools, registerMcpHandlers } from './mcp-setup.js';
-import { buildRegistry } from './registry.js';
 import { resolveLocalPath, scanLocalPluginDir } from './resolver.js';
+import { SESSION_SWEEP_MS } from './session-activity.js';
 import type { CachedBrowserTool, ServerState } from './state.js';
 import { isExtensionConnected } from './state.js';
 import { version } from './version.js';
@@ -204,7 +204,6 @@ const createFileWatcherCallbacks = (
     },
     onPluginDiscovered: (pluginName: string) => {
       log.info(`Plugin "${pluginName}" discovered by file watcher — rebuilding tools and syncing extension`);
-      state.registry = buildRegistry(Array.from(state.registry.plugins.values()), [...state.registry.failures]);
       notifyAllClients();
       if (isExtensionConnected(state)) {
         void sendSyncFull(state).catch((err: unknown) => {
@@ -268,6 +267,9 @@ const reloadCore = async ({ state, sessionServers, transports }: ReloadCoreArgs)
 
   let secretChanged = false;
   try {
+    // A settings change queues an atomic write before requesting a reload.
+    // Read the resulting file so the new registry and tab patterns agree.
+    await state.configWriteMutex;
     const config = await loadConfig();
     const configDir = getConfigDir();
 
@@ -298,6 +300,7 @@ const reloadCore = async ({ state, sessionServers, transports }: ReloadCoreArgs)
       configDir,
       config.settings,
       config.additionalAllowedDirectories ?? [],
+      state.registry,
     );
 
     // Compute all new state values locally before touching state.
@@ -355,7 +358,7 @@ const reloadCore = async ({ state, sessionServers, transports }: ReloadCoreArgs)
 
     // Write adapter files eagerly so they exist on disk before the extension connects.
     try {
-      await writeAllAdapterFiles(state);
+      if (!isExtensionConnected(state)) await writeAllAdapterFiles(state);
     } catch (err) {
       log.warn('Failed to write adapter files:', err);
     }
@@ -438,7 +441,7 @@ const restartSweepTimer = (
   }
   state.sweepTimerId = setInterval(() => {
     sweepStaleSessions(state, transports, sessionServers);
-  }, 60_000);
+  }, SESSION_SWEEP_MS);
 };
 
 /**

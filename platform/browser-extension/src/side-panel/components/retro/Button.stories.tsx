@@ -53,7 +53,7 @@ const AllVariants: Story = {
     <div className="flex flex-col gap-4">
       {(['default', 'secondary', 'outline', 'link', 'ghost'] as const).map(variant => (
         <div key={variant} className="flex items-center gap-3">
-          <span className="w-20 font-mono text-muted-foreground text-xs">{variant}</span>
+          <span className="text-muted-foreground w-20 font-mono text-xs">{variant}</span>
           {(['sm', 'md', 'lg', 'icon'] as const).map(size => (
             <Button key={size} variant={variant} size={size}>
               {size === 'icon' ? (

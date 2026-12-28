@@ -17,11 +17,15 @@
 
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { cp, mkdtemp, rm, symlink } from 'node:fs/promises';
+import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DEFAULT_HOST, DEFAULT_PORT, getConfigDir, getConfigPath, platformExec } from '@opentabs-dev/shared';
+import { createInterface } from 'node:readline';
+import { DEFAULT_HOST, DEFAULT_PORT, getConfigDir, getConfigPath, npmSpawnOpts } from '@opentabs-dev/shared';
 
 const repoRoot = join(import.meta.dirname, '..');
 const pluginsDir = join(repoRoot, 'plugins');
+const local = process.argv.includes('--local');
 
 const mode = process.argv.includes('--build') ? 'build' : process.argv.includes('--check') ? 'check' : null;
 
@@ -85,7 +89,10 @@ if (changedArg) {
     const match = line.match(/^plugins\/([^/]+)\//);
     if (match?.[1]) changedPlugins.add(match[1]);
   }
-  pluginDirs = pluginDirs.filter(d => changedPlugins.has(d));
+  const platformChanged =
+    /^platform\/(plugin-sdk|plugin-tools|shared)\//m.test(diff.stdout) ||
+    /^(?:package(?:-lock)?\.json|scripts\/plugins\.ts)$/m.test(diff.stdout);
+  if (!local || !platformChanged) pluginDirs = pluginDirs.filter(d => changedPlugins.has(d));
   if (pluginDirs.length === 0) {
     console.log(`No plugins changed relative to ${baseRef} — nothing to ${mode}.`);
     process.exit(0);
@@ -132,6 +139,7 @@ const RED = '\x1b[31m';
 const RESET = '\x1b[0m';
 
 const notifyServerOnce = async (): Promise<void> => {
+  if (process.env.OPENTABS_SKIP_NOTIFY === '1') return;
   const configDir = getConfigDir();
   const authJsonPath = join(configDir, 'extension', 'auth.json');
 
@@ -185,46 +193,85 @@ const notifyServerOnce = async (): Promise<void> => {
 
 const failed: string[] = [];
 
-const runInPlugin = (pluginName: string, cmd: string[], extraEnv?: Record<string, string>): Promise<boolean> => {
-  const [bin = '', ...args] = cmd;
-  const proc = spawn(platformExec(bin), args, {
-    cwd: join(pluginsDir, pluginName),
-    stdio: ['ignore', 'inherit', 'inherit'],
-    env: extraEnv ? { ...process.env, ...extraEnv } : undefined,
+const runInPlugin = (pluginName: string, cwd: string, args: string[]): Promise<boolean> => {
+  const proc = spawn('npm', args, {
+    ...npmSpawnOpts(),
+    cwd,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, OPENTABS_SKIP_NOTIFY: '1', OPENTABS_SKIP_REGISTER: '1' },
   });
+  for (const stream of [proc.stdout, proc.stderr]) {
+    const output = stream === proc.stdout ? process.stdout : process.stderr;
+    createInterface({ input: stream }).on('line', line => {
+      if (line) output.write(`[${pluginName}] ${line}\n`);
+    });
+  }
   return new Promise(resolve => {
-    proc.on('close', code => resolve(code === 0));
+    proc.on('error', err => console.error(`[${pluginName}] ${err.message}`));
+    proc.once('close', code => resolve(code === 0));
   });
 };
 
-for (const pluginName of pluginDirs) {
-  console.log(`\n${CYAN}${BOLD}── ${pluginName} ──${RESET}\n`);
-
-  let success: boolean;
-
-  if (mode === 'build') {
-    const skipNotify = { OPENTABS_SKIP_NOTIFY: '1', OPENTABS_SKIP_REGISTER: '1' };
-    success =
-      (await runInPlugin(pluginName, ['npm', 'install'])) &&
-      (await runInPlugin(pluginName, ['npm', 'run', 'build'], skipNotify));
-  } else {
-    success =
-      (await runInPlugin(pluginName, ['npm', 'run', 'type-check'])) &&
-      (await runInPlugin(pluginName, ['npm', 'run', 'lint'])) &&
-      (await runInPlugin(pluginName, ['npm', 'run', 'format:check']));
+// A temporary source copy resolves both tsc and the adapter bundler against
+// this checkout, even if the plugin also has a standalone installation.
+const runLocalPlugin = async (name: string, source: string): Promise<boolean> => {
+  const stage = await mkdtemp(join(tmpdir(), 'opentabs-plugin-'));
+  try {
+    await cp(source, stage, {
+      recursive: true,
+      filter: file =>
+        !['node_modules', 'dist', '.git'].includes(file.slice(source.length + 1)) && !file.endsWith('.tsbuildinfo'),
+    });
+    await symlink(join(repoRoot, 'node_modules'), join(stage, 'node_modules'), 'junction');
+    if (!(await runInPlugin(name, stage, ['run', mode === 'build' ? 'build' : 'check']))) return false;
+    if (mode === 'build') await cp(join(stage, 'dist'), join(source, 'dist'), { recursive: true });
+    return true;
+  } finally {
+    await rm(stage, { recursive: true, force: true });
   }
+};
 
-  if (success) {
-    console.log(`\n${GREEN}${BOLD}✓ ${pluginName}${RESET}`);
-  } else {
-    console.log(`\n${RED}${BOLD}✗ ${pluginName}${RESET}`);
-    failed.push(pluginName);
+const runPlugin = async (name: string): Promise<boolean> => {
+  const source = join(pluginsDir, name);
+  if (local) return runLocalPlugin(name, source);
+  const commands =
+    mode === 'build'
+      ? [
+          ['install', '--prefer-offline'],
+          ['run', 'build'],
+        ]
+      : [
+          ['run', 'type-check'],
+          ['run', 'lint'],
+          ['run', 'format:check'],
+        ];
+  for (const args of commands) {
+    if (!(await runInPlugin(name, source, args))) return false;
   }
-}
+  return true;
+};
 
+const queue = pluginDirs.values();
+const runNextPlugins = async (): Promise<void> => {
+  for (const name of queue) {
+    console.log(`\n${CYAN}${BOLD}── ${name} ──${RESET}\n`);
+    try {
+      if (await runPlugin(name)) {
+        console.log(`${GREEN}${BOLD}✓ ${name}${RESET}`);
+        continue;
+      }
+    } catch (error) {
+      console.error(`[${name}]`, error);
+    }
+    failed.push(name);
+    console.error(`${RED}${BOLD}✗ ${name}${RESET}`);
+  }
+};
+const concurrency = Math.min(pluginDirs.length, 4, Math.max(1, availableParallelism() - 1));
+await Promise.all(Array.from({ length: concurrency }, runNextPlugins));
 console.log('');
 
-if (mode === 'build' && failed.length === 0) {
+if (mode === 'build' && failed.length === 0 && !process.argv.includes('--no-notify')) {
   await notifyServerOnce();
 }
 

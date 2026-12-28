@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) >= 22
+- [Node.js](https://nodejs.org/) >= 22.22
 - Google Chrome (for extension development and E2E tests)
 - Git
 
@@ -58,7 +58,7 @@ This project follows the [Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.
 npm run dev
 ```
 
-This starts `tsc --build --watch`, the MCP server with the dev proxy for hot reload, and auto-rebuilds the Chrome extension on source changes. Output is color-coded by subprocess (`[tsc]`, `[mcp]`, `[ext]`) and a startup banner shows the MCP server URL and extension path when everything is ready. You still need to manually reload the extension from `chrome://extensions/` after rebuilds.
+This starts `tsc --build --watch`, the MCP server with the dev proxy for hot reload, and auto-rebuilds the Chrome extension on source changes. Output is color-coded by subprocess (`[tsc]`, `[mcp]`, `[ext]`) and a startup banner shows the MCP server URL and extension path when everything is ready. Editing a side panel component or stylesheet refreshes the panel. Background changes reload the extension.
 
 **MCP server only** (lightweight alternative for server-only work):
 
@@ -66,7 +66,7 @@ This starts `tsc --build --watch`, the MCP server with the dev proxy for hot rel
 npm run dev:mcp
 ```
 
-This starts just the MCP server with the dev proxy for hot reload — no tsc watcher or extension rebuilds. Useful when you're only changing server code and want faster iteration.
+This runs a TypeScript watcher for the MCP server and its shared dependency, then starts the dev proxy. Use it for server changes to skip the extension build.
 
 **Manual workflow:**
 
@@ -98,6 +98,8 @@ npm run build  # builds, registers, and notifies the server
 ```
 
 ## Running Tests
+
+After the platform build, use `npm run check:plugins:local` to check plugins with the workspace SDK. `npm run build:plugins:local -- --filter=example` writes the selected build to its usual `dist/` directory without installing dependencies inside the plugin. The standalone build uses the published packages.
 
 **Unit tests:**
 
@@ -132,10 +134,10 @@ npm run check:everything   # everything above + E2E tests + docs checks + plugin
 | `npm run knip`             | Unused exports and dependencies                                   |
 | `npm run test`             | Unit tests (Vitest)                                               |
 | `npm run test:e2e`         | E2E tests (builds e2e-test plugin + Playwright)                   |
-| `npm run check`            | All root checks (build + lint + format:check + knip + unit tests) |
+| `npm run check`            | Platform checks and plugin checks against the workspace SDK |
 | `npm run check:everything` | Everything: root + E2E + docs + plugins                           |
 | `npm run check:docs`       | Docs quality checks (build + type-check + lint + knip + format)   |
-| `npm run check:plugins`    | Plugin quality checks (type-check + lint + format)                |
+| `npm run check:plugins`    | Plugin checks using installed dependencies                |
 | `npm run dev`              | Full dev mode (tsc watch + MCP server + extension)                |
 | `npm run dev:mcp`          | MCP server only with hot reload                                   |
 | `npm run dev:docs`         | Docs dev server                                                   |

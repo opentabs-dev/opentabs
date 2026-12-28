@@ -460,7 +460,10 @@ const handleSyncFull = async (params: Record<string, unknown>): Promise<void> =>
         true,
         meta.adapterHash,
         meta.adapterFile,
-        meta.adapterHash,
+        JSON.stringify(existingMeta[meta.name]?.resolvedSettings) === JSON.stringify(meta.resolvedSettings) &&
+          JSON.stringify(existingMeta[meta.name]?.instanceMap) === JSON.stringify(meta.instanceMap)
+          ? meta.adapterHash
+          : undefined,
         meta.excludePatterns,
         meta.resolvedSettings,
         meta.instanceMap,

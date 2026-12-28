@@ -1,5 +1,5 @@
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { mkdir, readdir, readFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { WsHandle } from '@opentabs-dev/shared';
@@ -1197,23 +1197,23 @@ describe('writeAllAdapterFiles', () => {
     expect(barContent).toBe('// bar adapter');
   });
 
-  test('works when extensionConnections is empty (no extension connected)', async () => {
+  test('reuses verified files but repairs an edited adapter and missing source map', async () => {
     const state = createState();
-    expect(state.extensionConnections.size).toBe(0);
-
-    state.registry = buildRegistry([makePlugin({ name: 'solo', iife: '// solo iife' })], []);
-
-    const result = await writeAllAdapterFiles(state);
-
-    expect(result.size).toBe(1);
-    expect(result.has('solo')).toBe(true);
-
-    const adaptersDir = join(tmpDir, 'extension', 'adapters');
-    const entries = await readdir(adaptersDir);
-    const soloFile = entries.find(f => f.startsWith('solo-') && f.endsWith('.js'));
-    expect(soloFile).toBeDefined();
-    const content = await readFile(join(adaptersDir, soloFile as string), 'utf-8');
-    expect(content).toBe('// solo iife');
+    state.registry = buildRegistry([makePlugin({ name: 'solo', iife: '// solo', iifeSourceMap: 'map' })], []);
+    const first = await writeAllAdapterFiles(state);
+    const path = first.get('solo')?.adapterFile;
+    if (!path) throw new Error('Expected an installed adapter');
+    const adapter = join(tmpDir, 'extension', path);
+    const map = `${adapter}.map`;
+    const stamps = await Promise.all([stat(adapter), stat(map)]);
+    expect(await writeAllAdapterFiles(state)).toEqual(first);
+    expect((await stat(adapter)).ino).toBe(stamps[0].ino);
+    expect((await stat(map)).ino).toBe(stamps[1].ino);
+    await writeFile(adapter, '// edit');
+    await unlink(map);
+    await writeAllAdapterFiles(state);
+    expect(await readFile(adapter, 'utf8')).toBe('// solo');
+    expect(await readFile(map, 'utf8')).toBe('map');
   });
 
   test('cleans up stale adapter files for removed plugins', async () => {
@@ -3159,6 +3159,23 @@ describe('queryExtension', () => {
 });
 
 describe('sendConfirmationRequest', () => {
+  test('cancelling a request removes the pending approval', async () => {
+    const state = createState();
+    const controller = new AbortController();
+    state.extensionConnections.set('test-conn', {
+      ws: createMockWs(),
+      connectionId: 'test-conn',
+      profileLabel: 'A',
+      tabMapping: new Map(),
+      activeNetworkCaptures: new Set(),
+    });
+    const request = sendConfirmationRequest(state, 'action', 'plugin', {}, controller.signal);
+    expect(state.pendingConfirmations.size).toBe(1);
+    controller.abort();
+    await expect(request).rejects.toThrow('cancelled');
+    expect(state.pendingConfirmations.size).toBe(0);
+  });
+
   test('sends confirmation.request with new payload shape and stores pending confirmation', () => {
     const state = createState();
     const ws = createMockWs();
@@ -3702,72 +3719,25 @@ describe('multi-connection — resolveConnection with connectionId', () => {
     return promise;
   });
 
-  test('unknown connectionId falls back to tabId routing', () => {
+  test.each([1, 2])('rejects stale connection IDs with %i connected profiles', async count => {
     const state = createState();
-    const { conn: connA, ws: wsA } = createMockConnection('conn-a');
-    const { conn: connB, ws: wsB } = createMockConnection('conn-b');
-    connB.tabMapping.set('slack', {
-      state: 'ready',
-      tabs: [{ tabId: 20, url: 'https://app.slack.com', title: 'Slack', ready: true }],
-    });
-    state.extensionConnections.set('conn-a', connA);
-    state.extensionConnections.set('conn-b', connB);
-
-    const promise = dispatchToExtension(state, 'tool.dispatch', {
-      plugin: 'slack',
-      connectionId: 'nonexistent',
-      tabId: 20,
-    });
-
-    // connectionId not found → falls through to tabId → connB
-    expect(wsB.sent).toHaveLength(1);
-    expect(wsA.sent).toHaveLength(0);
-
-    const pending = [...state.pendingDispatches.values()][0];
-    pending?.resolve('ok');
-    if (pending) clearTimeout(pending.timerId);
-    return promise;
+    const connections = Array.from({ length: count }, (_, i) => createMockConnection(`conn-${i}`));
+    for (const { conn } of connections) state.extensionConnections.set(conn.connectionId, conn);
+    for (const args of [{}, { tabId: 20 }])
+      await expect(dispatchToExtension(state, 'tool.dispatch', { ...args, connectionId: 'missing' })).rejects.toThrow(
+        'Unknown browser connection',
+      );
+    for (const { ws } of connections) expect(ws.sent).toHaveLength(0);
   });
 
-  test('unknown connectionId and no tabId falls back to getAnyConnection', () => {
+  test('a tab id owned by two profiles requires explicit routing', async () => {
     const state = createState();
-    const { conn: connA, ws: wsA } = createMockConnection('conn-a');
-    const { conn: connB, ws: wsB } = createMockConnection('conn-b');
-    state.extensionConnections.set('conn-a', connA);
-    state.extensionConnections.set('conn-b', connB);
-
-    const promise = dispatchToExtension(state, 'tool.dispatch', {
-      plugin: 'slack',
-      connectionId: 'nonexistent',
-    });
-
-    // Falls back to any connection (first in map iteration = conn-a)
-    const totalSent = wsA.sent.length + wsB.sent.length;
-    expect(totalSent).toBe(1);
-
-    const pending = [...state.pendingDispatches.values()][0];
-    pending?.resolve('ok');
-    if (pending) clearTimeout(pending.timerId);
-    return promise;
-  });
-
-  test('single connection bypasses connectionId check', () => {
-    const state = createState();
-    const { conn, ws } = createMockConnection('conn-a');
-    state.extensionConnections.set('conn-a', conn);
-
-    // Even with a different connectionId, single-connection shortcut returns the only one
-    const promise = dispatchToExtension(state, 'tool.dispatch', {
-      plugin: 'slack',
-      connectionId: 'different-id',
-    });
-
-    expect(ws.sent).toHaveLength(1);
-
-    const pending = [...state.pendingDispatches.values()][0];
-    pending?.resolve('ok');
-    if (pending) clearTimeout(pending.timerId);
-    return promise;
+    const { conn: a } = createMockConnection('a');
+    const { conn: b } = createMockConnection('b');
+    state.extensionConnections.set('a', a);
+    state.extensionConnections.set('b', b);
+    state.browserTabOwnership.set(42, new Set(['a', 'b']));
+    await expect(dispatchToExtension(state, 'browser.closeTab', { tabId: 42 })).rejects.toThrow('multiple profiles');
   });
 });
 

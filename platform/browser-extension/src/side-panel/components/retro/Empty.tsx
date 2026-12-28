@@ -10,7 +10,7 @@ interface IEmptyProps extends HTMLAttributes<HTMLDivElement> {
 const Empty = ({ className, ...props }: IEmptyProps) => (
   <div
     className={cn(
-      'flex flex-col items-center justify-center rounded border-2 bg-card p-4 text-center shadow-md transition-all hover:shadow-none md:p-8',
+      'bg-card flex flex-col items-center justify-center rounded border-2 p-4 text-center shadow-md transition-all hover:shadow-none md:p-8',
       className,
     )}
     {...props}
@@ -31,17 +31,17 @@ const EmptyIcon = ({ children, className, ...props }: IEmptyProps) => (
 EmptyIcon.displayName = 'Empty.Icon';
 
 const EmptyTitle = ({ className, ...props }: IEmptyProps) => (
-  <Text as="h3" className={cn('font-bold text-lg md:text-2xl', className)} {...props} />
+  <Text as="h3" className={cn('text-lg font-bold md:text-2xl', className)} {...props} />
 );
 EmptyTitle.displayName = 'Empty.Title';
 
 const EmptySeparator = ({ className, ...props }: IEmptyProps) => (
-  <div role="separator" className={cn('h-1 w-16 bg-primary', className)} {...props} />
+  <div role="separator" className={cn('bg-primary h-1 w-16', className)} {...props} />
 );
 EmptySeparator.displayName = 'Empty.Separator';
 
 const EmptyDescription = ({ className, ...props }: HTMLAttributes<HTMLParagraphElement>) => (
-  <p className={cn('max-w-[320px] text-muted-foreground', className)} {...props} />
+  <p className={cn('text-muted-foreground max-w-[320px]', className)} {...props} />
 );
 EmptyDescription.displayName = 'Empty.Description';
 

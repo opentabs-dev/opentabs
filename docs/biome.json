@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.0/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "files": {
     "includes": [
       "**",
@@ -12,6 +12,7 @@
       "!next-env.d.ts"
     ]
   },
+  "markdown": { "formatter": { "enabled": false } },
   "formatter": {
     "indentStyle": "space",
     "indentWidth": 2,
@@ -67,7 +68,7 @@
         "noUnusedFunctionParameters": "error"
       },
       "nursery": {
-        "useSortedClasses": "error"
+        "useTailwindSortedClasses": "error"
       },
       "performance": {
         "noImgElement": "off"

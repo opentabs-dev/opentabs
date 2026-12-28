@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --font-head: var(--font-head);
   --font-sans: var(--font-sans);

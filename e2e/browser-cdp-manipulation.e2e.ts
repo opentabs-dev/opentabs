@@ -550,34 +550,25 @@ test.describe('CDP manipulation tools — CSS inspection', () => {
     await initAndListTools(mcpServer, mcpClient);
     const tabId = await openTestServerTab(mcpClient, testServer);
 
-    const result = await mcpClient.callTool('browser_get_css_coverage', { tabId });
-
-    // CSS coverage tracking requires CDP CSS.startRuleUsageTracking which
-    // can fail in headless CI environments. Skip assertions if it errors —
-    // the handler is covered by the non-existent tab error test below.
-    if (result.isError) {
+    try {
+      const style = await mcpClient.callTool('browser_execute_script', {
+        tabId,
+        code: "const style = document.createElement('style'); style.textContent = 'body { color: red }'; document.head.append(style);",
+      });
+      expect(style.isError, style.content).toBe(false);
+      const result = await mcpClient.callTool('browser_get_css_coverage', { tabId });
+      expect(result.isError, result.content).toBe(false);
+      const data = parseToolResult(result.content);
+      expect(data.tabId).toBe(tabId);
+      const summary = data.summary as Record<string, number>;
+      expect(summary.usedRules).toBeGreaterThan(0);
+      expect(summary.totalRules).toBe((summary.usedRules ?? 0) + (summary.unusedRules ?? 0));
+      expect(summary.overallUsagePercent).toBeGreaterThan(0);
+      expect(summary.overallUsagePercent).toBeLessThanOrEqual(100);
+      expect(data.stylesheets).toHaveLength(summary.totalStylesheets ?? 0);
+    } finally {
       await mcpClient.callTool('browser_close_tab', { tabId });
-      test.skip();
-      return;
     }
-
-    expect(result.isError).toBe(false);
-    const data = parseToolResult(result.content);
-    expect(data.tabId).toBe(tabId);
-
-    // summary should have aggregate stats
-    const summary = data.summary as Record<string, unknown>;
-    expect(typeof summary.totalStylesheets).toBe('number');
-    expect(typeof summary.totalRules).toBe('number');
-    expect(typeof summary.usedRules).toBe('number');
-    expect(typeof summary.unusedRules).toBe('number');
-    expect(typeof summary.overallUsagePercent).toBe('number');
-
-    // stylesheets should be an array
-    const stylesheets = data.stylesheets as Array<Record<string, unknown>>;
-    expect(Array.isArray(stylesheets)).toBe(true);
-
-    await mcpClient.callTool('browser_close_tab', { tabId });
   });
 
   test('get_element_styles on non-existent tab returns error', async ({

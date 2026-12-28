@@ -8,7 +8,7 @@ Thanks for wanting to contribute — let me get you set up. By the end of this p
 
 ## Prerequisites
 
-- **[Node.js](https://nodejs.org)** 22+ (runtime, package manager, test runner)
+- **[Node.js](https://nodejs.org)** 22.22+ (runtime, package manager, test runner)
 - **Google Chrome** (for loading the extension)
 - **Git**
 
@@ -33,10 +33,10 @@ This runs the full build pipeline. It does a lot, but it's idempotent — run it
 1. `tsc --build` — compiles all platform packages via project references (incremental; use `npm run build:force` to add `--force` for a clean rebuild)
 2. Browser tools catalog — generates the static browser tool catalog used by the side panel
 3. Extension bundle — bundles the background script and offscreen document
-4. Side panel — builds the React side panel with Tailwind CSS
+4. Side panel — Vite builds React and Tailwind CSS with Rolldown and Oxc
 5. Icon generation — creates extension icons from the SVG source
-6. Extension install — copies the built extension to `~/.opentabs/extension/`
-7. `npm rebuild` — rebuilds `@opentabs-dev/cli`, `@opentabs-dev/plugin-tools`, and `@opentabs-dev/create-plugin` to link their bin scripts after TypeScript compilation
+6. Extension install — writes the bundle hash and copies the extension to `~/.opentabs/extension/` or the `extension/` directory under `OPENTABS_CONFIG_DIR`
+7. `npm rebuild` — rebuilds `@opentabs-dev/cli` and `@opentabs-dev/plugin-tools` to link their bin scripts after TypeScript compilation
 
 ## Load the Chrome Extension
 
@@ -53,30 +53,15 @@ That's it — the extension connects to the MCP server automatically when the se
 npm run dev
 ```
 
-This is the main development command. It starts the dev orchestrator (`scripts/dev.ts`), which runs three processes in parallel:
+Wait for the `[dev] Ready` line before connecting an MCP client. The startup log shows the actual server port and extension path.
 
-- **`[tsc]`** — `tsc --build --watch` for incremental TypeScript compilation across all platform packages
-- **`[mcp]`** — the MCP server via the dev proxy, which hot-reloads when compiled files change
-- **`[ext]`** — extension rebuild pipeline, triggered on each tsc recompilation
-
-All output is labeled with prefixes so you can see which process is speaking:
-
-```
-[tsc] Found 0 errors. Watching for file changes.
-[ext] Rebuilding extension...
-[ext] Extension built and installed.
-[mcp] MCP server running on http://localhost:9515
-```
+Use `npm run dev:mcp` when working on the server alone. It starts the proxy and a TypeScript watcher scoped to the server and shared workspace. It also works on a fresh checkout after `npm ci`.
 
 ### How Hot Reload Works
 
-When you edit a source file:
-
-1. `tsc --build --watch` detects the change and recompiles
-2. The dev proxy detects the changed files in `dist/` and restarts the MCP server worker process
-3. The dev orchestrator rebuilds the extension and sends a reload signal via `POST /extension/reload`
-
-MCP server changes take effect immediately after tsc finishes. Chrome extension changes require the extension to receive the reload signal — the side panel reconnects automatically, but you may need to close and reopen it if it was open during the reload.
+- **Server** — the proxy restarts its worker when compiled server or shared modules change. It restores client sessions before forwarding queued requests.
+- **Side panel** — editing a component or stylesheet rebuilds the panel and refreshes its page.
+- **Extension** — changing background code or the manifest triggers an extension reload. When the WebSocket relay is unavailable the dev server requests a full reload over HTTP.
 
 ### Dev Mode vs Production Mode
 

@@ -221,8 +221,7 @@ interface OpentabsConfig {
 /**
  * Read tool names from the e2e-test plugin's dist/tools.json.
  * Returns prefixed tool names (e.g., 'e2e-test__echo') matching the format
- * used in config.json's `tools` map. The sdkVersion field is patched once
- * in global-setup.ts before workers spawn.
+ * used in config.json's `tools` map.
  */
 const readPluginToolNames = (): string[] => {
   const toolsPath = path.join(E2E_TEST_PLUGIN_DIR, 'dist', 'tools.json');
@@ -390,13 +389,15 @@ const createMinimalPlugin = (
  * Create a per-test copy of the e2e-test plugin so that file-watcher tests
  * can modify manifests and IIFEs without affecting other parallel tests.
  * Returns the absolute path to the plugin copy and the parent temp directory
- * for cleanup. The sdkVersion field is patched once in global-setup.ts
- * before workers spawn.
+ * for cleanup.
  */
 const copyE2eTestPlugin = (): { pluginDir: string; tmpDir: string } => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opentabs-e2e-plugin-copy-'));
   const pluginDir = path.join(tmpDir, 'e2e-test');
-  fs.cpSync(E2E_TEST_PLUGIN_DIR, pluginDir, { recursive: true });
+  fs.cpSync(E2E_TEST_PLUGIN_DIR, pluginDir, {
+    recursive: true,
+    filter: pathName => path.basename(pathName) !== 'node_modules',
+  });
   return { pluginDir: path.resolve(pluginDir), tmpDir };
 };
 

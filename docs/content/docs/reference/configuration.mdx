@@ -226,7 +226,7 @@ Stores user-provided configuration values for plugins that declare a `configSche
 Two CLI interfaces are available for configuring settings:
 
 - **Interactive:** `opentabs plugin configure <name>` — prompts for each field, shows current value as default, validates input.
-- **Scripted:** `opentabs config set setting.<plugin>.<key> <value>` — sets a single setting non-interactively. Pass an empty string to remove a key.
+- **Scripted:** `opentabs config set setting.<plugin>.<key> <value>` — sets one field using the installed plugin’s schema. URL values update the `default` instance and preserve other named instances. Pass an empty string to remove the entire field.
 
 Settings are also configurable through the Chrome extension side panel, which shows a **Needs Setup** badge on plugins that have required fields unset.
 
@@ -327,7 +327,7 @@ npm run dev
 - **Config watching** detects changes to `config.json` and re-discovers plugins
 - **Hot reload** — rebuilt server files take effect without restarting
 
-Use `npm run dev:mcp` for a lightweight alternative that runs the MCP server only (no tsc watch or extension build).
+Use `npm run dev:mcp` to watch and compile the server and shared workspace while skipping the extension build.
 
 Dev mode is intended for platform contributors working on the server source code. Normal users and plugin developers use production mode.
 

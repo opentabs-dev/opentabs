@@ -1,3 +1,5 @@
+import { adapterName } from './config.js';
+
 /**
  * Pre-script value accessor (adapter-side).
  *
@@ -19,7 +21,7 @@ export const getPreScriptValue = <T = unknown>(key: string): T | undefined => {
   const ot = (globalThis as Record<string, unknown>).__openTabs as
     | { preScript?: Record<string, Record<string, unknown>>; _pluginName?: string }
     | undefined;
-  const pluginName = ot?._pluginName;
+  const pluginName = adapterName ?? ot?._pluginName;
   if (!pluginName) return undefined;
   const bucket = ot?.preScript?.[pluginName];
   if (!bucket) return undefined;

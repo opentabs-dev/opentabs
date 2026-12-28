@@ -1,4 +1,4 @@
-import { toErrorMessage } from '@opentabs-dev/shared';
+import { matchesInstanceUrl, toErrorMessage } from '@opentabs-dev/shared';
 import type { PluginMeta } from './extension-messages.js';
 import {
   JSONRPC_ADAPTER_NOT_READY,
@@ -204,6 +204,7 @@ const dispatchWithTabFallback = async (config: TabFallbackConfig): Promise<void>
  * Configuration for dispatchToTargetedTab.
  */
 interface TargetedDispatchConfig {
+  instancePattern?: string;
   id: string | number;
   pluginName: string;
   plugin: PluginMeta;
@@ -240,7 +241,11 @@ const dispatchToTargetedTab = async (config: TargetedDispatchConfig): Promise<vo
   }
 
   // 2. Security check: verify the tab's URL matches the plugin's URL patterns
-  if (!tab.url || !urlMatchesPatterns(tab.url, plugin.urlPatterns, plugin.excludePatterns)) {
+  if (
+    !tab.url ||
+    !urlMatchesPatterns(tab.url, plugin.urlPatterns, plugin.excludePatterns) ||
+    (config.instancePattern && !matchesInstanceUrl(tab.url, config.instancePattern))
+  ) {
     sendToServer({
       jsonrpc: '2.0',
       error: {

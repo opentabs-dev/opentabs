@@ -56,13 +56,13 @@ const darkVars = {
 const ThemeGrid = ({ children }: { children: ReactNode }) => (
   <div className="flex gap-6">
     <div className="flex flex-col gap-2">
-      <span className="font-mono text-muted-foreground text-xs">Light</span>
+      <span className="text-muted-foreground font-mono text-xs">Light</span>
       <div className="w-80 rounded p-3" style={lightVars}>
         {children}
       </div>
     </div>
     <div className="flex flex-col gap-2">
-      <span className="font-mono text-muted-foreground text-xs">Dark</span>
+      <span className="text-muted-foreground font-mono text-xs">Dark</span>
       <div className="w-80 rounded p-3" style={darkVars}>
         {children}
       </div>

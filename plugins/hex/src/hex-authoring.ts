@@ -50,14 +50,7 @@ export type HexInputCellType =
   | 'FILE_UPLOAD';
 
 export type HexInputOutputType =
-  | 'STRING'
-  | 'NUMBER'
-  | 'DATA_FRAME'
-  | 'DATETIME'
-  | 'BOOLEAN'
-  | 'DYNAMIC'
-  | 'LIST_STRING'
-  | 'LIST_NUMBER';
+  'STRING' | 'NUMBER' | 'DATA_FRAME' | 'DATETIME' | 'BOOLEAN' | 'DYNAMIC' | 'LIST_STRING' | 'LIST_NUMBER';
 
 export interface HexInputValueOption {
   key: string;

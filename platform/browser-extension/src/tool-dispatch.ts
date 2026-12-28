@@ -1,4 +1,4 @@
-import { toErrorMessage } from '@opentabs-dev/shared';
+import { normalizePluginName, toErrorMessage } from '@opentabs-dev/shared';
 import { requireStringParam } from './browser-commands/helpers.js';
 import { MAX_INPUT_SIZE, MAX_SCRIPT_TIMEOUT_MS, SCRIPT_TIMEOUT_MS } from './constants.js';
 import type { DispatchResult } from './dispatch-helpers.js';
@@ -31,7 +31,7 @@ const getPluginLink = (plugin: PluginMeta): string => {
   if (plugin.sourcePath) {
     return plugin.sourcePath;
   }
-  return `https://npmjs.com/package/${plugin.name}`;
+  return `https://npmjs.com/package/${normalizePluginName(plugin.name)}`;
 };
 
 /**
@@ -161,6 +161,13 @@ const executeToolOnTab = async (
                 isReady(): Promise<boolean>;
                 tools: Array<{
                   name: string;
+                  input?: {
+                    safeParseAsync(
+                      value: unknown,
+                    ): Promise<
+                      { success: true; data: unknown } | { success: false; error: { issues: { message: string }[] } }
+                    >;
+                  };
                   handle(
                     params: unknown,
                     context?: { reportProgress(opts: { progress: number; total: number; message?: string }): void },
@@ -238,7 +245,18 @@ const executeToolOnTab = async (
       };
 
       try {
-        const output = await tool.handle(tInput, context);
+        // JSON Schema cannot express all Zod refinements, including checks
+        // involving multiple fields. Run the adapter's own schema before the handler.
+        const parsed = await tool.input?.safeParseAsync(tInput);
+        if (parsed && !parsed.success) {
+          return {
+            type: 'error' as const,
+            code: -32602,
+            message: parsed.error.issues.map(issue => issue.message).join('; '),
+            data: { code: 'VALIDATION_ERROR', category: 'validation', retryable: false },
+          };
+        }
+        const output = await tool.handle(parsed ? parsed.data : tInput, context);
         return { type: 'success' as const, output };
       } catch (err: unknown) {
         const caughtError = err as {
@@ -374,6 +392,11 @@ const handleToolDispatch = async (params: Record<string, unknown>, id: string | 
   const rawTabId = params.tabId;
   const targetTabId = typeof rawTabId === 'number' && Number.isInteger(rawTabId) && rawTabId > 0 ? rawTabId : undefined;
 
+  if (rawTabId !== undefined && targetTabId === undefined) {
+    sendToServer({ jsonrpc: '2.0', error: { code: JSONRPC_INVALID_PARAMS, message: 'Invalid tabId' }, id });
+    return;
+  }
+
   const plugin = await resolvePlugin(pluginName, id);
   if (!plugin) return;
 
@@ -395,6 +418,7 @@ const handleToolDispatch = async (params: Record<string, unknown>, id: string | 
       pluginName,
       plugin,
       tabId: targetTabId,
+      instancePattern: typeof params.instancePattern === 'string' ? params.instancePattern : undefined,
       operationName: 'tool execution',
       executeOnTab,
     });

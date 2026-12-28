@@ -22,7 +22,7 @@ const CopyButton = ({ text }: { text: string }) => {
         navigator.clipboard.writeText(text);
         setCopied(true);
       }}
-      className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground">
+      className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer">
       {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
     </button>
   );
@@ -60,19 +60,19 @@ const ConnectionRefusedState = () => {
   return (
     <Empty className="border-destructive/60">
       <Empty.Content>
-        <Empty.Icon className="h-10 w-10 text-destructive/60">
+        <Empty.Icon className="text-destructive/60 h-10 w-10">
           <Unplug size={40} />
         </Empty.Icon>
         <Empty.Title>Cannot Reach MCP Server</Empty.Title>
         <Empty.Separator className="bg-destructive" />
         <Empty.Description>Start the MCP server:</Empty.Description>
         <div className="relative">
-          <code className="block rounded border-2 border-destructive/40 bg-destructive/10 px-3 py-2 pr-9 font-mono text-sm">
+          <code className="border-destructive/40 bg-destructive/10 block rounded border-2 px-3 py-2 pr-9 font-mono text-sm">
             {command}
           </code>
           <CopyButton text={command} />
         </div>
-        <div className="flex items-center gap-2 text-muted-foreground" role="status">
+        <div className="text-muted-foreground flex items-center gap-2" role="status">
           <Loader size="sm" variant="muted" />
           <span className="text-xs">Reconnecting...</span>
         </div>
@@ -84,7 +84,7 @@ const ConnectionRefusedState = () => {
 const AuthFailedState = () => (
   <Empty className="border-destructive/60">
     <Empty.Content>
-      <Empty.Icon className="h-10 w-10 text-destructive/60">
+      <Empty.Icon className="text-destructive/60 h-10 w-10">
         <KeyRound size={40} />
       </Empty.Icon>
       <Empty.Title>Authentication Failed</Empty.Title>
@@ -93,7 +93,7 @@ const AuthFailedState = () => (
         The extension&rsquo;s secret does not match the server. Reload the extension to pick up the latest secret:
       </Empty.Description>
       <div className="relative">
-        <code className="block rounded border-2 border-destructive/40 bg-destructive/10 px-3 py-2 pr-9 font-mono text-sm">
+        <code className="border-destructive/40 bg-destructive/10 block rounded border-2 px-3 py-2 pr-9 font-mono text-sm">
           chrome://extensions/ → reload
         </code>
         <CopyButton text="chrome://extensions/" />
@@ -110,7 +110,7 @@ const DisconnectedState = ({ reason }: { reason?: DisconnectReason }) => {
 const LoadingState = () => (
   <div className="flex flex-col items-center gap-3">
     <Loader size="md" />
-    <span className="font-sans text-muted-foreground text-sm">Connecting...</span>
+    <span className="text-muted-foreground font-sans text-sm">Connecting...</span>
   </div>
 );
 

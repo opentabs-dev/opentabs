@@ -7,6 +7,7 @@
  * is constructed and swapped atomically on ServerState.
  */
 
+import { isDeepStrictEqual } from 'node:util';
 import type { ManifestTool } from '@opentabs-dev/shared';
 import AjvValidator from 'ajv';
 import { log } from './logger.js';
@@ -65,15 +66,30 @@ const compileToolValidator = (
 const buildRegistry = (
   loadedPlugins: readonly RegisteredPlugin[],
   failures: readonly FailedPlugin[],
+  previous?: PluginRegistry,
 ): PluginRegistry => {
-  const ajv = new AjvValidator({ allErrors: false });
+  let ajv: InstanceType<typeof AjvValidator> | undefined;
   const plugins = new Map<string, RegisteredPlugin>();
   const toolLookup = new Map<string, ToolLookupEntry>();
 
   for (const plugin of loadedPlugins) {
     plugins.set(plugin.name, plugin);
+    const prior = previous?.plugins.get(plugin.name);
+    const priorSchemas =
+      prior && prior.tools !== plugin.tools
+        ? new Map(prior.tools.map(tool => [tool.name, tool.input_schema]))
+        : undefined;
     for (const toolDef of plugin.tools) {
       const prefixed = prefixedToolName(plugin.name, toolDef.name);
+      const cached = previous?.toolLookup.get(prefixed);
+      if (
+        cached?.validate &&
+        (prior?.tools === plugin.tools || isDeepStrictEqual(priorSchemas?.get(toolDef.name), toolDef.input_schema))
+      ) {
+        toolLookup.set(prefixed, cached);
+        continue;
+      }
+      ajv ??= new AjvValidator({ allErrors: false, useDefaults: true });
       const { validate, validationErrors } = compileToolValidator(ajv, plugin.name, toolDef.name, toolDef.input_schema);
       toolLookup.set(prefixed, { pluginName: plugin.name, toolName: toolDef.name, validate, validationErrors });
     }

@@ -8,7 +8,7 @@
  * refreshing the side panel first is harmless and can feel faster).
  *
  * This file is plain JS (not TypeScript) because it is read at build
- * time and prepended to the side panel bundle via esbuild's banner
+ * time and prepended to the side panel bundle via Rolldown's banner
  * option. The __DEV_RELOAD_PORT__ placeholder is replaced by string
  * substitution in the build script with the actual port number.
  */

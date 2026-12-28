@@ -1,7 +1,7 @@
 /**
  * Union type of all Lucide icon names (kebab-case).
  *
- * Auto-generated from lucide-react v0.574.0 (1929 icons).
+ * Auto-generated from lucide-react v1.96.0 (2537 icons).
  * Regenerate with: npm run generate:icons
  */
 export type LucideIconName =
@@ -11,6 +11,7 @@ export type LucideIconName =
   | 'accessibility'
   | 'activity'
   | 'activity-square'
+  | 'ad'
   | 'air-vent'
   | 'airplay'
   | 'alarm-check'
@@ -57,6 +58,7 @@ export type LucideIconName =
   | 'ampersands'
   | 'amphora'
   | 'anchor'
+  | 'angle'
   | 'angry'
   | 'annoyed'
   | 'antenna'
@@ -64,12 +66,21 @@ export type LucideIconName =
   | 'aperture'
   | 'app-window'
   | 'app-window-mac'
+  | 'app-window-mac-minus'
+  | 'app-window-mac-plus'
+  | 'app-window-mac-x'
+  | 'app-window-minus'
+  | 'app-window-plus'
+  | 'app-window-x'
   | 'apple'
   | 'archive'
+  | 'archive-arrow-down'
+  | 'archive-arrow-up'
   | 'archive-restore'
   | 'archive-x'
   | 'area-chart'
   | 'armchair'
+  | 'armenian-dram'
   | 'arrow-big-down'
   | 'arrow-big-down-dash'
   | 'arrow-big-left'
@@ -140,30 +151,47 @@ export type LucideIconName =
   | 'arrow-up-wide-narrow'
   | 'arrow-up-z-a'
   | 'arrow-up-za'
+  | 'arrows-from-axis-dashed-horizontal'
+  | 'arrows-from-axis-dashed-vertical'
+  | 'arrows-from-axis-horizontal'
+  | 'arrows-from-axis-vertical'
+  | 'arrows-to-axis-dashed-horizontal'
+  | 'arrows-to-axis-dashed-vertical'
+  | 'arrows-to-axis-horizontal'
+  | 'arrows-to-axis-vertical'
   | 'arrows-up-from-line'
   | 'asterisk'
   | 'asterisk-square'
+  | 'asterism'
+  | 'astroid'
   | 'at-sign'
   | 'atom'
   | 'audio-lines'
+  | 'audio-lines-off'
+  | 'audio-lines-x'
   | 'audio-waveform'
+  | 'avocado'
   | 'award'
   | 'axe'
   | 'axis-3-d'
   | 'axis-3d'
+  | 'azerbaijani-manat'
   | 'baby'
   | 'backpack'
+  | 'bacon'
   | 'badge'
   | 'badge-alert'
   | 'badge-cent'
   | 'badge-check'
   | 'badge-dollar-sign'
   | 'badge-euro'
+  | 'badge-exclamation-point'
   | 'badge-help'
   | 'badge-indian-rupee'
   | 'badge-info'
   | 'badge-japanese-yen'
   | 'badge-minus'
+  | 'badge-off'
   | 'badge-percent'
   | 'badge-plus'
   | 'badge-pound-sterling'
@@ -173,13 +201,17 @@ export type LucideIconName =
   | 'badge-turkish-lira'
   | 'badge-x'
   | 'baggage-claim'
+  | 'balcony'
+  | 'ball-wave'
   | 'balloon'
   | 'ban'
   | 'banana'
   | 'bandage'
+  | 'bangladeshi-taka'
   | 'banknote'
   | 'banknote-arrow-down'
   | 'banknote-arrow-up'
+  | 'banknote-check'
   | 'banknote-x'
   | 'bar-chart'
   | 'bar-chart-2'
@@ -190,15 +222,19 @@ export type LucideIconName =
   | 'bar-chart-horizontal-big'
   | 'barcode'
   | 'barrel'
+  | 'baseball'
   | 'baseline'
+  | 'basketball'
   | 'bath'
   | 'battery'
   | 'battery-charging'
+  | 'battery-exclamation-point'
   | 'battery-full'
   | 'battery-low'
   | 'battery-medium'
   | 'battery-plus'
   | 'battery-warning'
+  | 'beach-ball'
   | 'beaker'
   | 'bean'
   | 'bean-off'
@@ -206,9 +242,12 @@ export type LucideIconName =
   | 'bed-double'
   | 'bed-single'
   | 'beef'
+  | 'beef-off'
   | 'beer'
   | 'beer-off'
+  | 'belarusian-ruble'
   | 'bell'
+  | 'bell-check'
   | 'bell-dot'
   | 'bell-electric'
   | 'bell-minus'
@@ -222,6 +261,7 @@ export type LucideIconName =
   | 'between-vertical-end'
   | 'between-vertical-start'
   | 'biceps-flexed'
+  | 'big-wave'
   | 'bike'
   | 'binary'
   | 'binoculars'
@@ -230,6 +270,7 @@ export type LucideIconName =
   | 'birdhouse'
   | 'bitcoin'
   | 'blend'
+  | 'blender'
   | 'blinds'
   | 'blocks'
   | 'bluetooth'
@@ -240,14 +281,17 @@ export type LucideIconName =
   | 'bolt'
   | 'bomb'
   | 'bone'
+  | 'bone-fracture'
   | 'book'
   | 'book-a'
   | 'book-alert'
   | 'book-audio'
+  | 'book-bookmark'
   | 'book-check'
   | 'book-copy'
   | 'book-dashed'
   | 'book-down'
+  | 'book-exclamation-point'
   | 'book-headphones'
   | 'book-heart'
   | 'book-image'
@@ -270,38 +314,59 @@ export type LucideIconName =
   | 'bookmark'
   | 'bookmark-check'
   | 'bookmark-minus'
+  | 'bookmark-off'
   | 'bookmark-plus'
   | 'bookmark-x'
   | 'boom-box'
   | 'bot'
+  | 'bot-check'
   | 'bot-message-square'
+  | 'bot-minus'
   | 'bot-off'
+  | 'bot-plus'
+  | 'bot-x'
   | 'bottle-wine'
   | 'bow-arrow'
+  | 'bowl-chopsticks'
+  | 'bowling'
   | 'box'
+  | 'box-dashed'
   | 'box-select'
   | 'boxes'
+  | 'boxes-linked'
+  | 'boxing-glove'
   | 'braces'
+  | 'braces-sigma'
   | 'brackets'
   | 'brain'
   | 'brain-circuit'
   | 'brain-cog'
+  | 'brain-off'
   | 'brick-wall'
   | 'brick-wall-fire'
   | 'brick-wall-shield'
+  | 'bridge'
   | 'briefcase'
   | 'briefcase-business'
   | 'briefcase-conveyor-belt'
   | 'briefcase-medical'
+  | 'briefcase-plus'
   | 'bring-to-front'
+  | 'broccoli'
+  | 'broom'
+  | 'broom-sparkles'
   | 'brush'
   | 'brush-cleaning'
   | 'bubbles'
   | 'bug'
   | 'bug-off'
   | 'bug-play'
+  | 'bug-stop'
+  | 'bug-x'
   | 'building'
   | 'building-2'
+  | 'building-complex'
+  | 'building-complex-plus'
   | 'bus'
   | 'bus-front'
   | 'cable'
@@ -312,12 +377,19 @@ export type LucideIconName =
   | 'calendar'
   | 'calendar-1'
   | 'calendar-arrow-down'
+  | 'calendar-arrow-left'
+  | 'calendar-arrow-right'
   | 'calendar-arrow-up'
   | 'calendar-check'
   | 'calendar-check-2'
+  | 'calendar-chevrons-left'
+  | 'calendar-chevrons-right'
   | 'calendar-clock'
   | 'calendar-cog'
+  | 'calendar-day-first'
+  | 'calendar-day-last'
   | 'calendar-days'
+  | 'calendar-dot'
   | 'calendar-fold'
   | 'calendar-heart'
   | 'calendar-minus'
@@ -326,27 +398,46 @@ export type LucideIconName =
   | 'calendar-plus'
   | 'calendar-plus-2'
   | 'calendar-range'
+  | 'calendar-rss'
   | 'calendar-search'
   | 'calendar-sync'
   | 'calendar-x'
   | 'calendar-x-2'
   | 'calendars'
+  | 'camcorder'
+  | 'camcorder-off'
   | 'camera'
   | 'camera-off'
+  | 'can'
+  | 'can-soda'
   | 'candlestick-chart'
   | 'candy'
   | 'candy-cane'
   | 'candy-off'
   | 'cannabis'
   | 'cannabis-off'
+  | 'cap'
   | 'captions'
   | 'captions-off'
   | 'car'
+  | 'car-battery'
   | 'car-front'
+  | 'car-plug'
   | 'car-taxi-front'
+  | 'car-zap'
   | 'caravan'
   | 'card-sim'
+  | 'carets-from-axis-dashed-horizontal'
+  | 'carets-from-axis-dashed-vertical'
+  | 'carets-from-axis-horizontal'
+  | 'carets-from-axis-vertical'
+  | 'carets-to-axis-dashed-horizontal'
+  | 'carets-to-axis-dashed-vertical'
+  | 'carets-to-axis-horizontal'
+  | 'carets-to-axis-vertical'
   | 'carrot'
+  | 'carton'
+  | 'carton-off'
   | 'case-lower'
   | 'case-sensitive'
   | 'case-upper'
@@ -355,12 +446,15 @@ export type LucideIconName =
   | 'castle'
   | 'cat'
   | 'cctv'
+  | 'cctv-off'
+  | 'certificate'
   | 'chart-area'
   | 'chart-bar'
   | 'chart-bar-big'
   | 'chart-bar-decreasing'
   | 'chart-bar-increasing'
   | 'chart-bar-stacked'
+  | 'chart-bell-curve'
   | 'chart-candlestick'
   | 'chart-column'
   | 'chart-column-big'
@@ -376,6 +470,8 @@ export type LucideIconName =
   | 'chart-no-axes-combined'
   | 'chart-no-axes-gantt'
   | 'chart-pie'
+  | 'chart-quadrant'
+  | 'chart-radar'
   | 'chart-scatter'
   | 'chart-spline'
   | 'check'
@@ -385,6 +481,7 @@ export type LucideIconName =
   | 'check-line'
   | 'check-square'
   | 'check-square-2'
+  | 'cheese'
   | 'chef-hat'
   | 'cherry'
   | 'chess-bishop'
@@ -409,21 +506,33 @@ export type LucideIconName =
   | 'chevron-up-square'
   | 'chevrons-down'
   | 'chevrons-down-up'
+  | 'chevrons-down-up-offset'
+  | 'chevrons-from-axis-dashed-horizontal'
+  | 'chevrons-from-axis-dashed-vertical'
+  | 'chevrons-from-axis-horizontal'
+  | 'chevrons-from-axis-vertical'
   | 'chevrons-left'
   | 'chevrons-left-right'
   | 'chevrons-left-right-ellipsis'
   | 'chevrons-right'
   | 'chevrons-right-left'
+  | 'chevrons-right-left-offset'
+  | 'chevrons-to-axis-dashed-horizontal'
+  | 'chevrons-to-axis-dashed-vertical'
+  | 'chevrons-to-axis-horizontal'
+  | 'chevrons-to-axis-vertical'
   | 'chevrons-up'
   | 'chevrons-up-down'
-  | 'chrome'
-  | 'chromium'
+  | 'chocolate-bar'
   | 'church'
   | 'cigarette'
   | 'cigarette-off'
+  | 'cinema'
   | 'circle'
   | 'circle-alert'
   | 'circle-arrow-down'
+  | 'circle-arrow-down-left-exit'
+  | 'circle-arrow-down-right-exit'
   | 'circle-arrow-left'
   | 'circle-arrow-out-down-left'
   | 'circle-arrow-out-down-right'
@@ -431,29 +540,71 @@ export type LucideIconName =
   | 'circle-arrow-out-up-right'
   | 'circle-arrow-right'
   | 'circle-arrow-up'
+  | 'circle-arrow-up-left-exit'
+  | 'circle-arrow-up-right-exit'
+  | 'circle-bounce'
   | 'circle-check'
   | 'circle-check-big'
   | 'circle-chevron-down'
   | 'circle-chevron-left'
   | 'circle-chevron-right'
   | 'circle-chevron-up'
+  | 'circle-chevrons-down'
+  | 'circle-chevrons-left'
+  | 'circle-chevrons-right'
+  | 'circle-chevrons-up'
   | 'circle-dashed'
+  | 'circle-dashed-check'
   | 'circle-divide'
   | 'circle-dollar-sign'
+  | 'circle-dollar-sign-off'
   | 'circle-dot'
   | 'circle-dot-dashed'
   | 'circle-ellipsis'
   | 'circle-equal'
+  | 'circle-euro'
+  | 'circle-exclamation-point'
   | 'circle-fading-arrow-up'
+  | 'circle-fading-check'
+  | 'circle-fading-play'
   | 'circle-fading-plus'
   | 'circle-gauge'
   | 'circle-help'
+  | 'circle-letter-a'
+  | 'circle-letter-b'
+  | 'circle-letter-c'
+  | 'circle-letter-d'
+  | 'circle-letter-e'
+  | 'circle-letter-f'
+  | 'circle-letter-g'
+  | 'circle-letter-h'
+  | 'circle-letter-i'
+  | 'circle-letter-j'
+  | 'circle-letter-k'
+  | 'circle-letter-l'
+  | 'circle-letter-m'
+  | 'circle-letter-n'
+  | 'circle-letter-o'
+  | 'circle-letter-p'
+  | 'circle-letter-p-off'
+  | 'circle-letter-q'
+  | 'circle-letter-r'
+  | 'circle-letter-s'
+  | 'circle-letter-t'
+  | 'circle-letter-u'
+  | 'circle-letter-v'
+  | 'circle-letter-w'
+  | 'circle-letter-x'
+  | 'circle-letter-y'
+  | 'circle-letter-z'
+  | 'circle-list'
   | 'circle-minus'
   | 'circle-off'
   | 'circle-parking'
   | 'circle-parking-off'
   | 'circle-pause'
   | 'circle-percent'
+  | 'circle-person-arms-spread'
   | 'circle-pile'
   | 'circle-play'
   | 'circle-plus'
@@ -464,14 +615,20 @@ export type LucideIconName =
   | 'circle-slash-2'
   | 'circle-slashed'
   | 'circle-small'
+  | 'circle-small-off'
+  | 'circle-speed-lines'
   | 'circle-star'
   | 'circle-stop'
   | 'circle-user'
   | 'circle-user-round'
   | 'circle-x'
+  | 'circles-small'
   | 'circuit-board'
   | 'citrus'
   | 'clapperboard'
+  | 'clef-alto'
+  | 'clef-bass'
+  | 'clef-treble'
   | 'clipboard'
   | 'clipboard-check'
   | 'clipboard-clock'
@@ -501,10 +658,14 @@ export type LucideIconName =
   | 'clock-9'
   | 'clock-alert'
   | 'clock-arrow-down'
+  | 'clock-arrow-left'
+  | 'clock-arrow-right'
   | 'clock-arrow-up'
   | 'clock-check'
+  | 'clock-exclamation-point'
   | 'clock-fading'
   | 'clock-plus'
+  | 'clock-x'
   | 'closed-caption'
   | 'cloud'
   | 'cloud-alert'
@@ -513,6 +674,7 @@ export type LucideIconName =
   | 'cloud-cog'
   | 'cloud-download'
   | 'cloud-drizzle'
+  | 'cloud-exclamation-point'
   | 'cloud-fog'
   | 'cloud-hail'
   | 'cloud-lightning'
@@ -533,13 +695,13 @@ export type LucideIconName =
   | 'code-2'
   | 'code-square'
   | 'code-xml'
-  | 'codepen'
-  | 'codesandbox'
   | 'coffee'
   | 'cog'
   | 'coins'
   | 'columns'
   | 'columns-2'
+  | 'columns-2-plus-left'
+  | 'columns-2-plus-right'
   | 'columns-3'
   | 'columns-3-cog'
   | 'columns-4'
@@ -576,8 +738,14 @@ export type LucideIconName =
   | 'corner-up-left'
   | 'corner-up-right'
   | 'cpu'
+  | 'cpu-ai'
   | 'creative-commons'
   | 'credit-card'
+  | 'credit-card-check'
+  | 'credit-card-minus'
+  | 'credit-card-plus'
+  | 'credit-card-reader'
+  | 'credit-card-x'
   | 'croissant'
   | 'crop'
   | 'cross'
@@ -585,18 +753,29 @@ export type LucideIconName =
   | 'crown'
   | 'cuboid'
   | 'cup-soda'
+  | 'cupcake'
   | 'curly-braces'
   | 'currency'
   | 'cylinder'
   | 'dam'
   | 'database'
+  | 'database-arrow-down'
+  | 'database-arrow-up'
   | 'database-backup'
+  | 'database-check'
+  | 'database-cog'
+  | 'database-minus'
+  | 'database-plus'
   | 'database-search'
+  | 'database-x'
   | 'database-zap'
   | 'decimals-arrow-left'
   | 'decimals-arrow-right'
   | 'delete'
   | 'dessert'
+  | 'diagram-flow-horizontal'
+  | 'diagram-flow-vertical'
+  | 'diagram-sankey'
   | 'diameter'
   | 'diamond'
   | 'diamond-minus'
@@ -614,6 +793,7 @@ export type LucideIconName =
   | 'disc-2'
   | 'disc-3'
   | 'disc-album'
+  | 'display-port'
   | 'divide'
   | 'divide-circle'
   | 'divide-square'
@@ -621,18 +801,22 @@ export type LucideIconName =
   | 'dna-off'
   | 'dock'
   | 'dog'
+  | 'doghouse'
   | 'dollar-sign'
+  | 'dome'
   | 'donut'
   | 'door-closed'
+  | 'door-closed-cog'
   | 'door-closed-locked'
+  | 'door-closed-package'
   | 'door-open'
+  | 'door-stairwell'
   | 'dot'
   | 'dot-square'
   | 'download'
   | 'download-cloud'
   | 'drafting-compass'
   | 'drama'
-  | 'dribbble'
   | 'drill'
   | 'drone'
   | 'droplet'
@@ -640,9 +824,12 @@ export type LucideIconName =
   | 'droplets'
   | 'drum'
   | 'drumstick'
+  | 'duck'
   | 'dumbbell'
   | 'ear'
   | 'ear-off'
+  | 'earbuds'
+  | 'earbuds-off'
   | 'earth'
   | 'earth-lock'
   | 'eclipse'
@@ -650,31 +837,48 @@ export type LucideIconName =
   | 'edit-2'
   | 'edit-3'
   | 'egg'
+  | 'egg-crack'
   | 'egg-fried'
   | 'egg-off'
+  | 'eighth-note'
+  | 'eighth-notes'
+  | 'eject'
+  | 'elevator'
+  | 'ellipse'
   | 'ellipsis'
   | 'ellipsis-vertical'
+  | 'emirati-dirham'
+  | 'engine'
   | 'equal'
   | 'equal-approximately'
+  | 'equal-approximately-not'
   | 'equal-not'
   | 'equal-square'
   | 'eraser'
   | 'ethernet-port'
   | 'euro'
   | 'ev-charger'
+  | 'exclamation-mark'
   | 'expand'
   | 'external-link'
   | 'eye'
   | 'eye-closed'
+  | 'eye-dashed'
   | 'eye-off'
-  | 'facebook'
+  | 'face-angry'
+  | 'face-expressionless'
+  | 'face-grinning'
+  | 'face-neutral'
+  | 'face-slightly-frowning'
+  | 'face-slightly-smiling'
+  | 'face-slightly-smiling-plus'
   | 'factory'
   | 'fan'
   | 'fast-forward'
+  | 'faucet'
   | 'feather'
   | 'fence'
   | 'ferris-wheel'
-  | 'figma'
   | 'file'
   | 'file-archive'
   | 'file-audio'
@@ -701,6 +905,7 @@ export type LucideIconName =
   | 'file-code-corner'
   | 'file-cog'
   | 'file-cog-2'
+  | 'file-database'
   | 'file-diff'
   | 'file-digit'
   | 'file-down'
@@ -743,6 +948,7 @@ export type LucideIconName =
   | 'file-symlink'
   | 'file-terminal'
   | 'file-text'
+  | 'file-text-sparkles'
   | 'file-type'
   | 'file-type-2'
   | 'file-type-corner'
@@ -768,6 +974,7 @@ export type LucideIconName =
   | 'fish-off'
   | 'fish-symbol'
   | 'fishing-hook'
+  | 'fishing-rod'
   | 'flag'
   | 'flag-off'
   | 'flag-triangle-left'
@@ -790,6 +997,8 @@ export type LucideIconName =
   | 'fold-vertical'
   | 'folder'
   | 'folder-archive'
+  | 'folder-bookmark'
+  | 'folder-box'
   | 'folder-check'
   | 'folder-clock'
   | 'folder-closed'
@@ -807,11 +1016,13 @@ export type LucideIconName =
   | 'folder-key'
   | 'folder-lock'
   | 'folder-minus'
+  | 'folder-network'
   | 'folder-open'
   | 'folder-open-dot'
   | 'folder-output'
   | 'folder-pen'
   | 'folder-plus'
+  | 'folder-plus-corner'
   | 'folder-root'
   | 'folder-search'
   | 'folder-search-2'
@@ -819,8 +1030,12 @@ export type LucideIconName =
   | 'folder-sync'
   | 'folder-tree'
   | 'folder-up'
+  | 'folder-user'
+  | 'folder-users'
   | 'folder-x'
   | 'folders'
+  | 'football'
+  | 'football-helmet'
   | 'footprints'
   | 'fork-knife'
   | 'fork-knife-crossed'
@@ -829,7 +1044,6 @@ export type LucideIconName =
   | 'form-input'
   | 'forward'
   | 'frame'
-  | 'framer'
   | 'frown'
   | 'fuel'
   | 'fullscreen'
@@ -837,6 +1051,7 @@ export type LucideIconName =
   | 'funnel'
   | 'funnel-plus'
   | 'funnel-x'
+  | 'galaxy'
   | 'gallery-horizontal'
   | 'gallery-horizontal-end'
   | 'gallery-thumbnails'
@@ -847,11 +1062,15 @@ export type LucideIconName =
   | 'gamepad-directional'
   | 'gantt-chart'
   | 'gantt-chart-square'
+  | 'gap-horizontal'
+  | 'gap-vertical'
   | 'gauge'
   | 'gauge-circle'
   | 'gavel'
   | 'gem'
   | 'georgian-lari'
+  | 'germ'
+  | 'germ-off'
   | 'ghost'
   | 'gift'
   | 'git-branch'
@@ -872,20 +1091,28 @@ export type LucideIconName =
   | 'git-pull-request-create'
   | 'git-pull-request-create-arrow'
   | 'git-pull-request-draft'
-  | 'github'
-  | 'gitlab'
   | 'glass-water'
   | 'glasses'
   | 'globe'
   | 'globe-2'
+  | 'globe-ban'
+  | 'globe-check'
+  | 'globe-clock'
+  | 'globe-code'
   | 'globe-lock'
   | 'globe-off'
+  | 'globe-plus'
   | 'globe-x'
   | 'goal'
+  | 'golf-ball'
   | 'gpu'
   | 'grab'
   | 'graduation-cap'
   | 'grape'
+  | 'graph-hub'
+  | 'graph-path'
+  | 'graph-ring'
+  | 'graph-star'
   | 'grid'
   | 'grid-2-x-2'
   | 'grid-2-x-2-check'
@@ -895,17 +1122,27 @@ export type LucideIconName =
   | 'grid-2x2-check'
   | 'grid-2x2-plus'
   | 'grid-2x2-x'
+  | 'grid-3-x-2'
   | 'grid-3-x-3'
+  | 'grid-3-x-3-off'
   | 'grid-3x2'
   | 'grid-3x3'
+  | 'grid-3x3-off'
+  | 'grid-lines'
+  | 'grid-lines-horizontal'
+  | 'grid-lines-vertical'
   | 'grip'
   | 'grip-horizontal'
   | 'grip-vertical'
+  | 'groceries'
   | 'group'
   | 'guitar'
+  | 'guitar-electric'
+  | 'half-note'
   | 'ham'
   | 'hamburger'
   | 'hammer'
+  | 'hammer-ball-peen'
   | 'hand'
   | 'hand-coins'
   | 'hand-fist'
@@ -914,7 +1151,10 @@ export type LucideIconName =
   | 'hand-helping'
   | 'hand-metal'
   | 'hand-platter'
+  | 'hand-truck'
   | 'handbag'
+  | 'handle-bottom-right'
+  | 'hands-folded'
   | 'handshake'
   | 'hard-drive'
   | 'hard-drive-download'
@@ -942,36 +1182,52 @@ export type LucideIconName =
   | 'heart-off'
   | 'heart-plus'
   | 'heart-pulse'
+  | 'heart-x'
   | 'heater'
   | 'helicopter'
   | 'help-circle'
   | 'helping-hand'
   | 'hexagon'
   | 'highlighter'
+  | 'hiking-stick'
   | 'history'
+  | 'hockey-stick'
+  | 'hole'
   | 'home'
   | 'hop'
   | 'hop-off'
   | 'hospital'
+  | 'hot-air-balloon'
   | 'hotel'
   | 'hourglass'
+  | 'hourglass-cog'
   | 'house'
+  | 'house-arrow-left'
+  | 'house-arrow-right'
+  | 'house-cog'
+  | 'house-crack-ground'
   | 'house-heart'
   | 'house-plug'
   | 'house-plus'
+  | 'house-plus-center'
   | 'house-wifi'
+  | 'houses'
   | 'ice-cream'
   | 'ice-cream-2'
   | 'ice-cream-bowl'
   | 'ice-cream-cone'
+  | 'ice-hockey'
+  | 'ice-skate'
   | 'id-card'
   | 'id-card-lanyard'
   | 'image'
   | 'image-down'
+  | 'image-exclamation-point'
   | 'image-minus'
   | 'image-off'
   | 'image-play'
   | 'image-plus'
+  | 'image-sparkles'
   | 'image-up'
   | 'image-upscale'
   | 'images'
@@ -985,22 +1241,25 @@ export type LucideIconName =
   | 'info'
   | 'inspect'
   | 'inspection-panel'
-  | 'instagram'
   | 'italic'
   | 'iteration-ccw'
   | 'iteration-cw'
+  | 'iv-bag'
+  | 'jacket'
   | 'japanese-yen'
   | 'joystick'
   | 'kanban'
   | 'kanban-square'
   | 'kanban-square-dashed'
   | 'kayak'
+  | 'kazakh-tenge'
   | 'key'
   | 'key-round'
   | 'key-square'
   | 'keyboard'
   | 'keyboard-music'
   | 'keyboard-off'
+  | 'lambda'
   | 'lamp'
   | 'lamp-ceiling'
   | 'lamp-desk'
@@ -1014,26 +1273,70 @@ export type LucideIconName =
   | 'laptop-2'
   | 'laptop-minimal'
   | 'laptop-minimal-check'
+  | 'laptop-minimal-off'
+  | 'laptop-minimal-x'
+  | 'laser'
   | 'lasso'
   | 'lasso-select'
   | 'laugh'
+  | 'layer-arrow-down'
+  | 'layer-arrow-up'
   | 'layers'
   | 'layers-2'
   | 'layers-3'
+  | 'layers-arrow-down'
+  | 'layers-arrow-up'
+  | 'layers-minus'
   | 'layers-plus'
   | 'layout'
+  | 'layout-arrow-down'
+  | 'layout-arrow-right'
   | 'layout-dashboard'
+  | 'layout-freeform'
   | 'layout-grid'
+  | 'layout-grid-circles'
+  | 'layout-grid-plus'
   | 'layout-list'
   | 'layout-panel-left'
   | 'layout-panel-top'
   | 'layout-template'
   | 'leaf'
   | 'leafy-green'
+  | 'leather'
+  | 'leather-off'
   | 'lectern'
+  | 'lens'
   | 'lens-concave'
   | 'lens-convex'
+  | 'letter-a'
+  | 'letter-b'
+  | 'letter-c'
+  | 'letter-d'
+  | 'letter-e'
+  | 'letter-f'
+  | 'letter-g'
+  | 'letter-h'
+  | 'letter-i'
+  | 'letter-j'
+  | 'letter-k'
+  | 'letter-l'
+  | 'letter-m'
+  | 'letter-n'
+  | 'letter-o'
+  | 'letter-p'
+  | 'letter-q'
+  | 'letter-r'
+  | 'letter-s'
+  | 'letter-spacing'
+  | 'letter-t'
   | 'letter-text'
+  | 'letter-u'
+  | 'letter-v'
+  | 'letter-w'
+  | 'letter-x'
+  | 'letter-y'
+  | 'letter-z'
+  | 'letters'
   | 'library'
   | 'library-big'
   | 'library-square'
@@ -1041,18 +1344,30 @@ export type LucideIconName =
   | 'ligature'
   | 'lightbulb'
   | 'lightbulb-off'
+  | 'lighthouse'
   | 'line-chart'
+  | 'line-dot-bottom-vertical'
+  | 'line-dot-left-horizontal'
   | 'line-dot-right-horizontal'
+  | 'line-dot-top-vertical'
+  | 'line-height'
   | 'line-squiggle'
+  | 'line-style'
   | 'link'
   | 'link-2'
   | 'link-2-off'
-  | 'linkedin'
+  | 'link-broken'
+  | 'link-horizontal'
+  | 'link-horizontal-broken'
+  | 'link-horizontal-off'
+  | 'link-interlocked'
+  | 'link-off'
   | 'list'
   | 'list-check'
   | 'list-checks'
   | 'list-chevrons-down-up'
   | 'list-chevrons-up-down'
+  | 'list-clock'
   | 'list-collapse'
   | 'list-end'
   | 'list-filter'
@@ -1064,11 +1379,14 @@ export type LucideIconName =
   | 'list-ordered'
   | 'list-plus'
   | 'list-restart'
+  | 'list-sort-ascending'
+  | 'list-sort-descending'
   | 'list-start'
   | 'list-todo'
   | 'list-tree'
   | 'list-video'
   | 'list-x'
+  | 'list-x-corner'
   | 'loader'
   | 'loader-2'
   | 'loader-circle'
@@ -1089,17 +1407,25 @@ export type LucideIconName =
   | 'm-square'
   | 'magnet'
   | 'mail'
+  | 'mail-alert'
+  | 'mail-badge'
   | 'mail-check'
+  | 'mail-clock'
+  | 'mail-dot'
+  | 'mail-exclamation-point'
   | 'mail-minus'
   | 'mail-open'
+  | 'mail-pen'
   | 'mail-plus'
   | 'mail-question'
   | 'mail-question-mark'
   | 'mail-search'
+  | 'mail-send'
   | 'mail-warning'
   | 'mail-x'
   | 'mailbox'
   | 'mails'
+  | 'mango'
   | 'map'
   | 'map-minus'
   | 'map-pin'
@@ -1112,10 +1438,18 @@ export type LucideIconName =
   | 'map-pin-pen'
   | 'map-pin-plus'
   | 'map-pin-plus-inside'
+  | 'map-pin-search'
   | 'map-pin-x'
   | 'map-pin-x-inside'
   | 'map-pinned'
   | 'map-plus'
+  | 'margin'
+  | 'margin-bottom'
+  | 'margin-horizontal'
+  | 'margin-left'
+  | 'margin-right'
+  | 'margin-top'
+  | 'margin-vertical'
   | 'mars'
   | 'mars-stroke'
   | 'martini'
@@ -1130,9 +1464,12 @@ export type LucideIconName =
   | 'menu-square'
   | 'merge'
   | 'message-circle'
+  | 'message-circle-alert'
   | 'message-circle-check'
   | 'message-circle-code'
   | 'message-circle-dashed'
+  | 'message-circle-dashed-check'
+  | 'message-circle-exclamation-point'
   | 'message-circle-heart'
   | 'message-circle-more'
   | 'message-circle-off'
@@ -1140,13 +1477,17 @@ export type LucideIconName =
   | 'message-circle-question'
   | 'message-circle-question-mark'
   | 'message-circle-reply'
+  | 'message-circle-text'
   | 'message-circle-warning'
   | 'message-circle-x'
   | 'message-square'
+  | 'message-square-alert'
+  | 'message-square-check'
   | 'message-square-code'
   | 'message-square-dashed'
   | 'message-square-diff'
   | 'message-square-dot'
+  | 'message-square-exclamation-point'
   | 'message-square-heart'
   | 'message-square-lock'
   | 'message-square-more'
@@ -1158,14 +1499,19 @@ export type LucideIconName =
   | 'message-square-text'
   | 'message-square-warning'
   | 'message-square-x'
+  | 'messages-circle'
   | 'messages-square'
+  | 'metronome'
   | 'mic'
   | 'mic-2'
+  | 'mic-audio-lines'
   | 'mic-off'
+  | 'mic-signal'
   | 'mic-vocal'
   | 'microchip'
   | 'microscope'
   | 'microwave'
+  | 'midi-port'
   | 'milestone'
   | 'milk'
   | 'milk-off'
@@ -1177,6 +1523,7 @@ export type LucideIconName =
   | 'mirror-rectangular'
   | 'mirror-round'
   | 'monitor'
+  | 'monitor-activity'
   | 'monitor-check'
   | 'monitor-cloud'
   | 'monitor-cog'
@@ -1184,6 +1531,7 @@ export type LucideIconName =
   | 'monitor-down'
   | 'monitor-off'
   | 'monitor-pause'
+  | 'monitor-pc'
   | 'monitor-play'
   | 'monitor-smartphone'
   | 'monitor-speaker'
@@ -1192,9 +1540,14 @@ export type LucideIconName =
   | 'monitor-x'
   | 'moon'
   | 'moon-star'
+  | 'mop'
+  | 'mop-sparkles'
+  | 'moped'
   | 'more-horizontal'
   | 'more-vertical'
+  | 'mosque'
   | 'motorbike'
+  | 'mound-shovel'
   | 'mountain'
   | 'mountain-snow'
   | 'mouse'
@@ -1206,6 +1559,9 @@ export type LucideIconName =
   | 'mouse-pointer-ban'
   | 'mouse-pointer-click'
   | 'mouse-pointer-square-dashed'
+  | 'mouse-right'
+  | 'mouth'
+  | 'mouth-off'
   | 'move'
   | 'move-3-d'
   | 'move-3d'
@@ -1229,37 +1585,49 @@ export type LucideIconName =
   | 'navigation-2'
   | 'navigation-2-off'
   | 'navigation-off'
+  | 'navigation-vertical'
+  | 'navigation-vertical-off'
+  | 'nepali-rupee'
   | 'network'
   | 'newspaper'
   | 'nfc'
+  | 'nigerian-naira'
   | 'non-binary'
   | 'notebook'
+  | 'notebook-dot'
   | 'notebook-pen'
   | 'notebook-tabs'
   | 'notebook-text'
   | 'notepad-text'
   | 'notepad-text-dashed'
+  | 'numbers'
   | 'nut'
   | 'nut-off'
   | 'octagon'
   | 'octagon-alert'
+  | 'octagon-exclamation-point'
   | 'octagon-minus'
   | 'octagon-pause'
   | 'octagon-x'
   | 'omega'
+  | 'opacity'
   | 'option'
   | 'orbit'
   | 'origami'
   | 'outdent'
   | 'package'
   | 'package-2'
+  | 'package-arrow-bend-up-left'
   | 'package-check'
   | 'package-minus'
   | 'package-open'
+  | 'package-pen'
   | 'package-plus'
+  | 'package-question-mark'
   | 'package-search'
   | 'package-x'
   | 'paint-bucket'
+  | 'paint-gun'
   | 'paint-roller'
   | 'paintbrush'
   | 'paintbrush-2'
@@ -1294,8 +1662,12 @@ export type LucideIconName =
   | 'panels-right-bottom'
   | 'panels-top-bottom'
   | 'panels-top-left'
+  | 'paper-bag'
   | 'paperclip'
+  | 'parallelogram'
+  | 'parasol'
   | 'parentheses'
+  | 'park'
   | 'parking-circle'
   | 'parking-circle-off'
   | 'parking-meter'
@@ -1317,17 +1689,35 @@ export type LucideIconName =
   | 'pencil-line'
   | 'pencil-off'
   | 'pencil-ruler'
+  | 'pencil-sparkles'
   | 'pentagon'
   | 'percent'
   | 'percent-circle'
   | 'percent-diamond'
   | 'percent-square'
+  | 'perfume-bottle'
+  | 'person'
+  | 'person-arms-spread'
+  | 'person-cycling'
+  | 'person-ellipse'
+  | 'person-height'
+  | 'person-running'
+  | 'person-sitting'
   | 'person-standing'
+  | 'person-swimming'
+  | 'person-walking'
+  | 'person-walking-cane'
+  | 'person-walking-stick'
+  | 'person-wheelchair'
+  | 'person-wheelchair-mobility'
+  | 'persons-holding-hands'
+  | 'phi'
   | 'philippine-peso'
   | 'phone'
   | 'phone-call'
   | 'phone-forwarded'
   | 'phone-incoming'
+  | 'phone-log'
   | 'phone-missed'
   | 'phone-off'
   | 'phone-outgoing'
@@ -1351,10 +1741,16 @@ export type LucideIconName =
   | 'pizza'
   | 'plane'
   | 'plane-landing'
+  | 'plane-off'
   | 'plane-takeoff'
+  | 'plant-pot'
   | 'play'
   | 'play-circle'
+  | 'play-off'
   | 'play-square'
+  | 'playing-card'
+  | 'playing-cards'
+  | 'playing-cards-fan'
   | 'plug'
   | 'plug-2'
   | 'plug-zap'
@@ -1362,9 +1758,9 @@ export type LucideIconName =
   | 'plus'
   | 'plus-circle'
   | 'plus-square'
-  | 'pocket'
   | 'pocket-knife'
   | 'podcast'
+  | 'podium'
   | 'pointer'
   | 'pointer-off'
   | 'popcorn'
@@ -1376,6 +1772,8 @@ export type LucideIconName =
   | 'power-square'
   | 'presentation'
   | 'printer'
+  | 'printer-3-d'
+  | 'printer-3d'
   | 'printer-check'
   | 'printer-x'
   | 'projector'
@@ -1383,16 +1781,17 @@ export type LucideIconName =
   | 'puzzle'
   | 'pyramid'
   | 'qr-code'
+  | 'question-mark'
   | 'quote'
   | 'rabbit'
   | 'radar'
   | 'radiation'
   | 'radical'
   | 'radio'
+  | 'radio-off'
   | 'radio-receiver'
   | 'radio-tower'
   | 'radius'
-  | 'rail-symbol'
   | 'rainbow'
   | 'rat'
   | 'ratio'
@@ -1410,7 +1809,11 @@ export type LucideIconName =
   | 'rectangle-ellipsis'
   | 'rectangle-goggles'
   | 'rectangle-horizontal'
+  | 'rectangle-horizontal-play'
+  | 'rectangle-horizontal-plus'
+  | 'rectangle-landscape-play'
   | 'rectangle-vertical'
+  | 'rectangle-vertical-arrow-down'
   | 'recycle'
   | 'redo'
   | 'redo-2'
@@ -1425,12 +1828,16 @@ export type LucideIconName =
   | 'repeat'
   | 'repeat-1'
   | 'repeat-2'
+  | 'repeat-off'
   | 'replace'
   | 'replace-all'
   | 'reply'
   | 'reply-all'
   | 'rewind'
   | 'ribbon'
+  | 'road'
+  | 'robot-arm'
+  | 'robot-vacuum'
   | 'rocket'
   | 'rocking-chair'
   | 'roller-coaster'
@@ -1438,18 +1845,25 @@ export type LucideIconName =
   | 'rotate-3-d'
   | 'rotate-3d'
   | 'rotate-ccw'
+  | 'rotate-ccw-clock'
   | 'rotate-ccw-key'
   | 'rotate-ccw-square'
   | 'rotate-cw'
+  | 'rotate-cw-clock'
+  | 'rotate-cw-fading-clock'
   | 'rotate-cw-square'
   | 'route'
+  | 'route-arrow-right'
   | 'route-off'
   | 'router'
   | 'rows'
   | 'rows-2'
+  | 'rows-2-plus-bottom'
+  | 'rows-2-plus-top'
   | 'rows-3'
   | 'rows-4'
   | 'rss'
+  | 'rugby-ball'
   | 'ruler'
   | 'ruler-dimension-line'
   | 'russian-ruble'
@@ -1461,19 +1875,24 @@ export type LucideIconName =
   | 'saudi-riyal'
   | 'save'
   | 'save-all'
+  | 'save-check'
   | 'save-off'
+  | 'save-pen'
+  | 'save-plus'
   | 'scale'
   | 'scale-3-d'
   | 'scale-3d'
   | 'scaling'
   | 'scan'
   | 'scan-barcode'
+  | 'scan-box'
   | 'scan-eye'
   | 'scan-face'
   | 'scan-heart'
   | 'scan-line'
   | 'scan-qr-code'
   | 'scan-search'
+  | 'scan-square'
   | 'scan-text'
   | 'scatter-chart'
   | 'school'
@@ -1483,15 +1902,21 @@ export type LucideIconName =
   | 'scissors-square'
   | 'scissors-square-dashed-bottom'
   | 'scooter'
+  | 'scratch-blocks'
   | 'screen-share'
   | 'screen-share-off'
+  | 'screw'
+  | 'screwdriver'
   | 'scroll'
   | 'scroll-text'
   | 'search'
   | 'search-alert'
   | 'search-check'
   | 'search-code'
+  | 'search-exclamation-point'
+  | 'search-plus'
   | 'search-slash'
+  | 'search-sparkles'
   | 'search-x'
   | 'section'
   | 'send'
@@ -1503,7 +1928,9 @@ export type LucideIconName =
   | 'server'
   | 'server-cog'
   | 'server-crash'
+  | 'server-nas'
   | 'server-off'
+  | 'server-plus'
   | 'settings'
   | 'settings-2'
   | 'shapes'
@@ -1514,11 +1941,18 @@ export type LucideIconName =
   | 'shelving-unit'
   | 'shield'
   | 'shield-alert'
+  | 'shield-arrow-right-enter'
   | 'shield-ban'
   | 'shield-check'
   | 'shield-close'
+  | 'shield-cog'
+  | 'shield-cog-corner'
   | 'shield-ellipsis'
+  | 'shield-exclamation-point'
   | 'shield-half'
+  | 'shield-house'
+  | 'shield-keyhole'
+  | 'shield-lock'
   | 'shield-minus'
   | 'shield-off'
   | 'shield-plus'
@@ -1527,18 +1961,23 @@ export type LucideIconName =
   | 'shield-user'
   | 'shield-x'
   | 'ship'
+  | 'ship-cargo'
   | 'ship-wheel'
   | 'shirt'
   | 'shopping-bag'
   | 'shopping-basket'
   | 'shopping-cart'
+  | 'shopping-cart-minus'
+  | 'shopping-cart-plus'
   | 'shovel'
   | 'shower-head'
   | 'shredder'
   | 'shrimp'
+  | 'shrimp-off'
   | 'shrink'
   | 'shrub'
   | 'shuffle'
+  | 'shuttlecock'
   | 'sidebar'
   | 'sidebar-close'
   | 'sidebar-open'
@@ -1553,10 +1992,11 @@ export type LucideIconName =
   | 'signpost'
   | 'signpost-big'
   | 'siren'
+  | 'siren-off'
+  | 'sixteenth-notes'
   | 'skip-back'
   | 'skip-forward'
   | 'skull'
-  | 'slack'
   | 'slash'
   | 'slash-square'
   | 'slice'
@@ -1566,6 +2006,7 @@ export type LucideIconName =
   | 'smartphone'
   | 'smartphone-charging'
   | 'smartphone-nfc'
+  | 'smartphone-user-round'
   | 'smile'
   | 'smile-plus'
   | 'snail'
@@ -1590,25 +2031,49 @@ export type LucideIconName =
   | 'split-square-horizontal'
   | 'split-square-vertical'
   | 'spool'
+  | 'sport-shoe'
   | 'spotlight'
   | 'spray-can'
   | 'sprout'
   | 'square'
   | 'square-activity'
   | 'square-arrow-down'
+  | 'square-arrow-down-enter'
+  | 'square-arrow-down-exit'
   | 'square-arrow-down-left'
+  | 'square-arrow-down-left-enter'
+  | 'square-arrow-down-left-exit'
   | 'square-arrow-down-right'
+  | 'square-arrow-down-right-enter'
+  | 'square-arrow-down-right-exit'
   | 'square-arrow-left'
+  | 'square-arrow-left-enter'
+  | 'square-arrow-left-exit'
   | 'square-arrow-out-down-left'
   | 'square-arrow-out-down-right'
   | 'square-arrow-out-up-left'
   | 'square-arrow-out-up-right'
   | 'square-arrow-right'
+  | 'square-arrow-right-enter'
+  | 'square-arrow-right-exit'
   | 'square-arrow-up'
+  | 'square-arrow-up-enter'
+  | 'square-arrow-up-exit'
   | 'square-arrow-up-left'
+  | 'square-arrow-up-left-enter'
+  | 'square-arrow-up-left-exit'
   | 'square-arrow-up-right'
+  | 'square-arrow-up-right-enter'
+  | 'square-arrow-up-right-exit'
   | 'square-asterisk'
+  | 'square-axis-dashed-horizontal'
+  | 'square-axis-dashed-vertical'
+  | 'square-axis-horizontal'
+  | 'square-axis-vertical'
+  | 'square-bookmark'
   | 'square-bottom-dashed-scissors'
+  | 'square-centerline-dashed-horizontal'
+  | 'square-centerline-dashed-vertical'
   | 'square-chart-gantt'
   | 'square-check'
   | 'square-check-big'
@@ -1616,24 +2081,72 @@ export type LucideIconName =
   | 'square-chevron-left'
   | 'square-chevron-right'
   | 'square-chevron-up'
+  | 'square-chevrons-down'
+  | 'square-chevrons-left'
+  | 'square-chevrons-right'
+  | 'square-chevrons-up'
   | 'square-code'
   | 'square-dashed'
   | 'square-dashed-bottom'
   | 'square-dashed-bottom-code'
   | 'square-dashed-kanban'
   | 'square-dashed-mouse-pointer'
+  | 'square-dashed-plus'
+  | 'square-dashed-search'
+  | 'square-dashed-text'
   | 'square-dashed-top-solid'
+  | 'square-dashed-x'
+  | 'square-dashed-x-corner'
+  | 'square-dimensions'
   | 'square-divide'
   | 'square-dot'
   | 'square-equal'
+  | 'square-exclamation-point'
   | 'square-function'
   | 'square-gantt-chart'
   | 'square-kanban'
+  | 'square-kanban-plus'
+  | 'square-letter-a'
+  | 'square-letter-b'
+  | 'square-letter-c'
+  | 'square-letter-d'
+  | 'square-letter-e'
+  | 'square-letter-f'
+  | 'square-letter-g'
+  | 'square-letter-h'
+  | 'square-letter-i'
+  | 'square-letter-j'
+  | 'square-letter-k'
+  | 'square-letter-l'
+  | 'square-letter-m'
+  | 'square-letter-n'
+  | 'square-letter-o'
+  | 'square-letter-p'
+  | 'square-letter-p-off'
+  | 'square-letter-q'
+  | 'square-letter-r'
+  | 'square-letter-s'
+  | 'square-letter-t'
+  | 'square-letter-u'
+  | 'square-letter-v'
+  | 'square-letter-w'
+  | 'square-letter-x'
+  | 'square-letter-y'
+  | 'square-letter-z'
   | 'square-library'
+  | 'square-list'
   | 'square-m'
   | 'square-menu'
   | 'square-minus'
   | 'square-mouse-pointer'
+  | 'square-off'
+  | 'square-padding'
+  | 'square-padding-bottom'
+  | 'square-padding-horizontal'
+  | 'square-padding-left'
+  | 'square-padding-right'
+  | 'square-padding-top'
+  | 'square-padding-vertical'
   | 'square-parking'
   | 'square-parking-off'
   | 'square-pause'
@@ -1643,12 +2156,14 @@ export type LucideIconName =
   | 'square-pilcrow'
   | 'square-play'
   | 'square-plus'
+  | 'square-plus-corner'
   | 'square-power'
   | 'square-radical'
   | 'square-round-corner'
   | 'square-scissors'
   | 'square-sigma'
   | 'square-slash'
+  | 'square-sparkles'
   | 'square-split-horizontal'
   | 'square-split-vertical'
   | 'square-square'
@@ -1656,6 +2171,16 @@ export type LucideIconName =
   | 'square-star'
   | 'square-stop'
   | 'square-terminal'
+  | 'square-text'
+  | 'square-text-align-bottom-center'
+  | 'square-text-align-bottom-left'
+  | 'square-text-align-bottom-right'
+  | 'square-text-align-middle-center'
+  | 'square-text-align-middle-left'
+  | 'square-text-align-middle-right'
+  | 'square-text-align-top-center'
+  | 'square-text-align-top-left'
+  | 'square-text-align-top-right'
   | 'square-user'
   | 'square-user-round'
   | 'square-x'
@@ -1666,24 +2191,45 @@ export type LucideIconName =
   | 'squircle'
   | 'squircle-dashed'
   | 'squirrel'
+  | 'stairs-arrow-down-left'
+  | 'stairs-arrow-up-right'
   | 'stamp'
   | 'star'
+  | 'star-check'
   | 'star-half'
+  | 'star-minus'
   | 'star-off'
+  | 'star-plus'
+  | 'star-x'
   | 'stars'
+  | 'steering-wheel'
   | 'step-back'
   | 'step-forward'
   | 'stethoscope'
   | 'sticker'
   | 'sticky-note'
+  | 'sticky-note-check'
+  | 'sticky-note-minus'
+  | 'sticky-note-off'
+  | 'sticky-note-plus'
+  | 'sticky-note-x'
+  | 'sticky-notes'
   | 'stone'
   | 'stop-circle'
   | 'store'
   | 'stretch-horizontal'
   | 'stretch-vertical'
   | 'strikethrough'
+  | 'stroke-line-cap-butt'
+  | 'stroke-line-cap-round'
+  | 'stroke-line-cap-square'
+  | 'stroke-line-join-bevel'
+  | 'stroke-line-join-miter'
+  | 'stroke-line-join-round'
+  | 'stroke-width'
   | 'subscript'
   | 'subtitles'
+  | 'summary'
   | 'sun'
   | 'sun-dim'
   | 'sun-medium'
@@ -1704,13 +2250,18 @@ export type LucideIconName =
   | 'table-cells-split'
   | 'table-columns-split'
   | 'table-config'
+  | 'table-dictionary'
   | 'table-of-contents'
   | 'table-properties'
   | 'table-rows-split'
+  | 'table-tennis'
   | 'tablet'
   | 'tablet-smartphone'
   | 'tablets'
   | 'tag'
+  | 'tag-cog'
+  | 'tag-plus'
+  | 'tag-x'
   | 'tags'
   | 'tally-1'
   | 'tally-2'
@@ -1720,6 +2271,7 @@ export type LucideIconName =
   | 'tangent'
   | 'target'
   | 'telescope'
+  | 'tennis-ball'
   | 'tent'
   | 'tent-tree'
   | 'terminal'
@@ -1732,10 +2284,14 @@ export type LucideIconName =
   | 'text-align-center'
   | 'text-align-end'
   | 'text-align-justify'
+  | 'text-align-justify-center'
+  | 'text-align-justify-end'
+  | 'text-align-justify-start'
   | 'text-align-start'
   | 'text-cursor'
   | 'text-cursor-input'
   | 'text-initial'
+  | 'text-pen'
   | 'text-quote'
   | 'text-search'
   | 'text-select'
@@ -1747,6 +2303,7 @@ export type LucideIconName =
   | 'thermometer-sun'
   | 'thumbs-down'
   | 'thumbs-up'
+  | 'tic-tac-toe'
   | 'ticket'
   | 'ticket-check'
   | 'ticket-minus'
@@ -1756,14 +2313,18 @@ export type LucideIconName =
   | 'ticket-x'
   | 'tickets'
   | 'tickets-plane'
+  | 'timeline'
   | 'timer'
   | 'timer-off'
   | 'timer-reset'
   | 'toggle-left'
   | 'toggle-right'
   | 'toilet'
+  | 'tombstone'
   | 'tool-case'
   | 'toolbox'
+  | 'toothbrush'
+  | 'toothbrush-sparkles'
   | 'tornado'
   | 'torus'
   | 'touchpad'
@@ -1773,29 +2334,37 @@ export type LucideIconName =
   | 'toy-brick'
   | 'tractor'
   | 'traffic-cone'
+  | 'trailer'
   | 'train'
   | 'train-front'
   | 'train-front-tunnel'
+  | 'train-high-speed'
   | 'train-track'
   | 'tram-front'
   | 'transgender'
   | 'trash'
   | 'trash-2'
+  | 'trash-leaf'
+  | 'trash-off'
   | 'tree-deciduous'
   | 'tree-palm'
   | 'tree-pine'
   | 'trees'
-  | 'trello'
   | 'trending-down'
   | 'trending-up'
   | 'trending-up-down'
   | 'triangle'
   | 'triangle-alert'
   | 'triangle-dashed'
+  | 'triangle-exclamation-point'
   | 'triangle-right'
+  | 'triangles-centerline-dashed-horizontal'
+  | 'triangles-centerline-dashed-vertical'
   | 'trophy'
+  | 'trowel'
   | 'truck'
   | 'truck-electric'
+  | 'tube-lotion'
   | 'turkish-lira'
   | 'turntable'
   | 'turtle'
@@ -1803,8 +2372,6 @@ export type LucideIconName =
   | 'tv-2'
   | 'tv-minimal'
   | 'tv-minimal-play'
-  | 'twitch'
-  | 'twitter'
   | 'type'
   | 'type-outline'
   | 'umbrella'
@@ -1825,14 +2392,18 @@ export type LucideIconName =
   | 'upload'
   | 'upload-cloud'
   | 'usb'
+  | 'usb-c-port'
   | 'user'
   | 'user-2'
   | 'user-check'
   | 'user-check-2'
   | 'user-circle'
   | 'user-circle-2'
+  | 'user-clock'
   | 'user-cog'
   | 'user-cog-2'
+  | 'user-exclamation-point'
+  | 'user-group'
   | 'user-key'
   | 'user-lock'
   | 'user-minus'
@@ -1840,16 +2411,26 @@ export type LucideIconName =
   | 'user-pen'
   | 'user-plus'
   | 'user-plus-2'
+  | 'user-question-mark'
   | 'user-round'
+  | 'user-round-arrow-left'
   | 'user-round-check'
+  | 'user-round-clock'
   | 'user-round-cog'
+  | 'user-round-exclamation-point'
+  | 'user-round-group'
   | 'user-round-key'
   | 'user-round-minus'
   | 'user-round-pen'
   | 'user-round-plus'
+  | 'user-round-question-mark'
   | 'user-round-search'
+  | 'user-round-shield'
+  | 'user-round-star'
+  | 'user-round-stethoscope'
   | 'user-round-x'
   | 'user-search'
+  | 'user-shield'
   | 'user-square'
   | 'user-square-2'
   | 'user-star'
@@ -1857,13 +2438,16 @@ export type LucideIconName =
   | 'user-x-2'
   | 'users'
   | 'users-2'
+  | 'users-collaboration'
   | 'users-round'
+  | 'users-round-collaboration'
   | 'utensils'
   | 'utensils-crossed'
   | 'utility-pole'
   | 'van'
   | 'variable'
   | 'vault'
+  | 'vector-polygon'
   | 'vector-square'
   | 'vegan'
   | 'venetian-mask'
@@ -1876,7 +2460,10 @@ export type LucideIconName =
   | 'video-off'
   | 'videotape'
   | 'view'
+  | 'virus'
+  | 'virus-off'
   | 'voicemail'
+  | 'volcano'
   | 'volleyball'
   | 'volume'
   | 'volume-1'
@@ -1892,25 +2479,32 @@ export type LucideIconName =
   | 'wand'
   | 'wand-2'
   | 'wand-sparkles'
+  | 'wardrobe'
   | 'warehouse'
+  | 'warehouse-waves'
   | 'washing-machine'
   | 'watch'
   | 'waves'
   | 'waves-arrow-down'
   | 'waves-arrow-up'
+  | 'waves-horizontal'
   | 'waves-ladder'
+  | 'waves-vertical'
   | 'waypoints'
   | 'webcam'
+  | 'webcam-off'
   | 'webhook'
   | 'webhook-off'
   | 'weight'
   | 'weight-tilde'
   | 'wheat'
   | 'wheat-off'
+  | 'whistle'
   | 'whole-word'
   | 'wifi'
   | 'wifi-cog'
   | 'wifi-high'
+  | 'wifi-lock'
   | 'wifi-low'
   | 'wifi-off'
   | 'wifi-pen'
@@ -1918,20 +2512,34 @@ export type LucideIconName =
   | 'wifi-zero'
   | 'wind'
   | 'wind-arrow-down'
+  | 'wind-arrow-up'
   | 'wine'
   | 'wine-off'
   | 'workflow'
   | 'worm'
   | 'wrap-text'
   | 'wrench'
+  | 'wrench-off'
   | 'x'
   | 'x-circle'
   | 'x-line-top'
   | 'x-octagon'
   | 'x-square'
-  | 'youtube'
   | 'zap'
   | 'zap-off'
+  | 'zodiac-aquarius'
+  | 'zodiac-aries'
+  | 'zodiac-cancer'
+  | 'zodiac-capricorn'
+  | 'zodiac-gemini'
+  | 'zodiac-leo'
+  | 'zodiac-libra'
+  | 'zodiac-ophiuchus'
+  | 'zodiac-pisces'
+  | 'zodiac-sagittarius'
+  | 'zodiac-scorpio'
+  | 'zodiac-taurus'
+  | 'zodiac-virgo'
   | 'zoom-in'
   | 'zoom-out';
 
@@ -1943,6 +2551,7 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'accessibility',
   'activity',
   'activity-square',
+  'ad',
   'air-vent',
   'airplay',
   'alarm-check',
@@ -1989,6 +2598,7 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'ampersands',
   'amphora',
   'anchor',
+  'angle',
   'angry',
   'annoyed',
   'antenna',
@@ -1996,12 +2606,21 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'aperture',
   'app-window',
   'app-window-mac',
+  'app-window-mac-minus',
+  'app-window-mac-plus',
+  'app-window-mac-x',
+  'app-window-minus',
+  'app-window-plus',
+  'app-window-x',
   'apple',
   'archive',
+  'archive-arrow-down',
+  'archive-arrow-up',
   'archive-restore',
   'archive-x',
   'area-chart',
   'armchair',
+  'armenian-dram',
   'arrow-big-down',
   'arrow-big-down-dash',
   'arrow-big-left',
@@ -2072,30 +2691,47 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'arrow-up-wide-narrow',
   'arrow-up-z-a',
   'arrow-up-za',
+  'arrows-from-axis-dashed-horizontal',
+  'arrows-from-axis-dashed-vertical',
+  'arrows-from-axis-horizontal',
+  'arrows-from-axis-vertical',
+  'arrows-to-axis-dashed-horizontal',
+  'arrows-to-axis-dashed-vertical',
+  'arrows-to-axis-horizontal',
+  'arrows-to-axis-vertical',
   'arrows-up-from-line',
   'asterisk',
   'asterisk-square',
+  'asterism',
+  'astroid',
   'at-sign',
   'atom',
   'audio-lines',
+  'audio-lines-off',
+  'audio-lines-x',
   'audio-waveform',
+  'avocado',
   'award',
   'axe',
   'axis-3-d',
   'axis-3d',
+  'azerbaijani-manat',
   'baby',
   'backpack',
+  'bacon',
   'badge',
   'badge-alert',
   'badge-cent',
   'badge-check',
   'badge-dollar-sign',
   'badge-euro',
+  'badge-exclamation-point',
   'badge-help',
   'badge-indian-rupee',
   'badge-info',
   'badge-japanese-yen',
   'badge-minus',
+  'badge-off',
   'badge-percent',
   'badge-plus',
   'badge-pound-sterling',
@@ -2105,13 +2741,17 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'badge-turkish-lira',
   'badge-x',
   'baggage-claim',
+  'balcony',
+  'ball-wave',
   'balloon',
   'ban',
   'banana',
   'bandage',
+  'bangladeshi-taka',
   'banknote',
   'banknote-arrow-down',
   'banknote-arrow-up',
+  'banknote-check',
   'banknote-x',
   'bar-chart',
   'bar-chart-2',
@@ -2122,15 +2762,19 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'bar-chart-horizontal-big',
   'barcode',
   'barrel',
+  'baseball',
   'baseline',
+  'basketball',
   'bath',
   'battery',
   'battery-charging',
+  'battery-exclamation-point',
   'battery-full',
   'battery-low',
   'battery-medium',
   'battery-plus',
   'battery-warning',
+  'beach-ball',
   'beaker',
   'bean',
   'bean-off',
@@ -2138,9 +2782,12 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'bed-double',
   'bed-single',
   'beef',
+  'beef-off',
   'beer',
   'beer-off',
+  'belarusian-ruble',
   'bell',
+  'bell-check',
   'bell-dot',
   'bell-electric',
   'bell-minus',
@@ -2154,6 +2801,7 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'between-vertical-end',
   'between-vertical-start',
   'biceps-flexed',
+  'big-wave',
   'bike',
   'binary',
   'binoculars',
@@ -2162,6 +2810,7 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'birdhouse',
   'bitcoin',
   'blend',
+  'blender',
   'blinds',
   'blocks',
   'bluetooth',
@@ -2172,14 +2821,17 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'bolt',
   'bomb',
   'bone',
+  'bone-fracture',
   'book',
   'book-a',
   'book-alert',
   'book-audio',
+  'book-bookmark',
   'book-check',
   'book-copy',
   'book-dashed',
   'book-down',
+  'book-exclamation-point',
   'book-headphones',
   'book-heart',
   'book-image',
@@ -2202,38 +2854,59 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'bookmark',
   'bookmark-check',
   'bookmark-minus',
+  'bookmark-off',
   'bookmark-plus',
   'bookmark-x',
   'boom-box',
   'bot',
+  'bot-check',
   'bot-message-square',
+  'bot-minus',
   'bot-off',
+  'bot-plus',
+  'bot-x',
   'bottle-wine',
   'bow-arrow',
+  'bowl-chopsticks',
+  'bowling',
   'box',
+  'box-dashed',
   'box-select',
   'boxes',
+  'boxes-linked',
+  'boxing-glove',
   'braces',
+  'braces-sigma',
   'brackets',
   'brain',
   'brain-circuit',
   'brain-cog',
+  'brain-off',
   'brick-wall',
   'brick-wall-fire',
   'brick-wall-shield',
+  'bridge',
   'briefcase',
   'briefcase-business',
   'briefcase-conveyor-belt',
   'briefcase-medical',
+  'briefcase-plus',
   'bring-to-front',
+  'broccoli',
+  'broom',
+  'broom-sparkles',
   'brush',
   'brush-cleaning',
   'bubbles',
   'bug',
   'bug-off',
   'bug-play',
+  'bug-stop',
+  'bug-x',
   'building',
   'building-2',
+  'building-complex',
+  'building-complex-plus',
   'bus',
   'bus-front',
   'cable',
@@ -2244,12 +2917,19 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'calendar',
   'calendar-1',
   'calendar-arrow-down',
+  'calendar-arrow-left',
+  'calendar-arrow-right',
   'calendar-arrow-up',
   'calendar-check',
   'calendar-check-2',
+  'calendar-chevrons-left',
+  'calendar-chevrons-right',
   'calendar-clock',
   'calendar-cog',
+  'calendar-day-first',
+  'calendar-day-last',
   'calendar-days',
+  'calendar-dot',
   'calendar-fold',
   'calendar-heart',
   'calendar-minus',
@@ -2258,27 +2938,46 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'calendar-plus',
   'calendar-plus-2',
   'calendar-range',
+  'calendar-rss',
   'calendar-search',
   'calendar-sync',
   'calendar-x',
   'calendar-x-2',
   'calendars',
+  'camcorder',
+  'camcorder-off',
   'camera',
   'camera-off',
+  'can',
+  'can-soda',
   'candlestick-chart',
   'candy',
   'candy-cane',
   'candy-off',
   'cannabis',
   'cannabis-off',
+  'cap',
   'captions',
   'captions-off',
   'car',
+  'car-battery',
   'car-front',
+  'car-plug',
   'car-taxi-front',
+  'car-zap',
   'caravan',
   'card-sim',
+  'carets-from-axis-dashed-horizontal',
+  'carets-from-axis-dashed-vertical',
+  'carets-from-axis-horizontal',
+  'carets-from-axis-vertical',
+  'carets-to-axis-dashed-horizontal',
+  'carets-to-axis-dashed-vertical',
+  'carets-to-axis-horizontal',
+  'carets-to-axis-vertical',
   'carrot',
+  'carton',
+  'carton-off',
   'case-lower',
   'case-sensitive',
   'case-upper',
@@ -2287,12 +2986,15 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'castle',
   'cat',
   'cctv',
+  'cctv-off',
+  'certificate',
   'chart-area',
   'chart-bar',
   'chart-bar-big',
   'chart-bar-decreasing',
   'chart-bar-increasing',
   'chart-bar-stacked',
+  'chart-bell-curve',
   'chart-candlestick',
   'chart-column',
   'chart-column-big',
@@ -2308,6 +3010,8 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'chart-no-axes-combined',
   'chart-no-axes-gantt',
   'chart-pie',
+  'chart-quadrant',
+  'chart-radar',
   'chart-scatter',
   'chart-spline',
   'check',
@@ -2317,6 +3021,7 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'check-line',
   'check-square',
   'check-square-2',
+  'cheese',
   'chef-hat',
   'cherry',
   'chess-bishop',
@@ -2341,21 +3046,33 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'chevron-up-square',
   'chevrons-down',
   'chevrons-down-up',
+  'chevrons-down-up-offset',
+  'chevrons-from-axis-dashed-horizontal',
+  'chevrons-from-axis-dashed-vertical',
+  'chevrons-from-axis-horizontal',
+  'chevrons-from-axis-vertical',
   'chevrons-left',
   'chevrons-left-right',
   'chevrons-left-right-ellipsis',
   'chevrons-right',
   'chevrons-right-left',
+  'chevrons-right-left-offset',
+  'chevrons-to-axis-dashed-horizontal',
+  'chevrons-to-axis-dashed-vertical',
+  'chevrons-to-axis-horizontal',
+  'chevrons-to-axis-vertical',
   'chevrons-up',
   'chevrons-up-down',
-  'chrome',
-  'chromium',
+  'chocolate-bar',
   'church',
   'cigarette',
   'cigarette-off',
+  'cinema',
   'circle',
   'circle-alert',
   'circle-arrow-down',
+  'circle-arrow-down-left-exit',
+  'circle-arrow-down-right-exit',
   'circle-arrow-left',
   'circle-arrow-out-down-left',
   'circle-arrow-out-down-right',
@@ -2363,29 +3080,71 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'circle-arrow-out-up-right',
   'circle-arrow-right',
   'circle-arrow-up',
+  'circle-arrow-up-left-exit',
+  'circle-arrow-up-right-exit',
+  'circle-bounce',
   'circle-check',
   'circle-check-big',
   'circle-chevron-down',
   'circle-chevron-left',
   'circle-chevron-right',
   'circle-chevron-up',
+  'circle-chevrons-down',
+  'circle-chevrons-left',
+  'circle-chevrons-right',
+  'circle-chevrons-up',
   'circle-dashed',
+  'circle-dashed-check',
   'circle-divide',
   'circle-dollar-sign',
+  'circle-dollar-sign-off',
   'circle-dot',
   'circle-dot-dashed',
   'circle-ellipsis',
   'circle-equal',
+  'circle-euro',
+  'circle-exclamation-point',
   'circle-fading-arrow-up',
+  'circle-fading-check',
+  'circle-fading-play',
   'circle-fading-plus',
   'circle-gauge',
   'circle-help',
+  'circle-letter-a',
+  'circle-letter-b',
+  'circle-letter-c',
+  'circle-letter-d',
+  'circle-letter-e',
+  'circle-letter-f',
+  'circle-letter-g',
+  'circle-letter-h',
+  'circle-letter-i',
+  'circle-letter-j',
+  'circle-letter-k',
+  'circle-letter-l',
+  'circle-letter-m',
+  'circle-letter-n',
+  'circle-letter-o',
+  'circle-letter-p',
+  'circle-letter-p-off',
+  'circle-letter-q',
+  'circle-letter-r',
+  'circle-letter-s',
+  'circle-letter-t',
+  'circle-letter-u',
+  'circle-letter-v',
+  'circle-letter-w',
+  'circle-letter-x',
+  'circle-letter-y',
+  'circle-letter-z',
+  'circle-list',
   'circle-minus',
   'circle-off',
   'circle-parking',
   'circle-parking-off',
   'circle-pause',
   'circle-percent',
+  'circle-person-arms-spread',
   'circle-pile',
   'circle-play',
   'circle-plus',
@@ -2396,14 +3155,20 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'circle-slash-2',
   'circle-slashed',
   'circle-small',
+  'circle-small-off',
+  'circle-speed-lines',
   'circle-star',
   'circle-stop',
   'circle-user',
   'circle-user-round',
   'circle-x',
+  'circles-small',
   'circuit-board',
   'citrus',
   'clapperboard',
+  'clef-alto',
+  'clef-bass',
+  'clef-treble',
   'clipboard',
   'clipboard-check',
   'clipboard-clock',
@@ -2433,10 +3198,14 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'clock-9',
   'clock-alert',
   'clock-arrow-down',
+  'clock-arrow-left',
+  'clock-arrow-right',
   'clock-arrow-up',
   'clock-check',
+  'clock-exclamation-point',
   'clock-fading',
   'clock-plus',
+  'clock-x',
   'closed-caption',
   'cloud',
   'cloud-alert',
@@ -2445,6 +3214,7 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'cloud-cog',
   'cloud-download',
   'cloud-drizzle',
+  'cloud-exclamation-point',
   'cloud-fog',
   'cloud-hail',
   'cloud-lightning',
@@ -2465,13 +3235,13 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'code-2',
   'code-square',
   'code-xml',
-  'codepen',
-  'codesandbox',
   'coffee',
   'cog',
   'coins',
   'columns',
   'columns-2',
+  'columns-2-plus-left',
+  'columns-2-plus-right',
   'columns-3',
   'columns-3-cog',
   'columns-4',
@@ -2508,8 +3278,14 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'corner-up-left',
   'corner-up-right',
   'cpu',
+  'cpu-ai',
   'creative-commons',
   'credit-card',
+  'credit-card-check',
+  'credit-card-minus',
+  'credit-card-plus',
+  'credit-card-reader',
+  'credit-card-x',
   'croissant',
   'crop',
   'cross',
@@ -2517,18 +3293,29 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'crown',
   'cuboid',
   'cup-soda',
+  'cupcake',
   'curly-braces',
   'currency',
   'cylinder',
   'dam',
   'database',
+  'database-arrow-down',
+  'database-arrow-up',
   'database-backup',
+  'database-check',
+  'database-cog',
+  'database-minus',
+  'database-plus',
   'database-search',
+  'database-x',
   'database-zap',
   'decimals-arrow-left',
   'decimals-arrow-right',
   'delete',
   'dessert',
+  'diagram-flow-horizontal',
+  'diagram-flow-vertical',
+  'diagram-sankey',
   'diameter',
   'diamond',
   'diamond-minus',
@@ -2546,6 +3333,7 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'disc-2',
   'disc-3',
   'disc-album',
+  'display-port',
   'divide',
   'divide-circle',
   'divide-square',
@@ -2553,18 +3341,22 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'dna-off',
   'dock',
   'dog',
+  'doghouse',
   'dollar-sign',
+  'dome',
   'donut',
   'door-closed',
+  'door-closed-cog',
   'door-closed-locked',
+  'door-closed-package',
   'door-open',
+  'door-stairwell',
   'dot',
   'dot-square',
   'download',
   'download-cloud',
   'drafting-compass',
   'drama',
-  'dribbble',
   'drill',
   'drone',
   'droplet',
@@ -2572,9 +3364,12 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'droplets',
   'drum',
   'drumstick',
+  'duck',
   'dumbbell',
   'ear',
   'ear-off',
+  'earbuds',
+  'earbuds-off',
   'earth',
   'earth-lock',
   'eclipse',
@@ -2582,31 +3377,48 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'edit-2',
   'edit-3',
   'egg',
+  'egg-crack',
   'egg-fried',
   'egg-off',
+  'eighth-note',
+  'eighth-notes',
+  'eject',
+  'elevator',
+  'ellipse',
   'ellipsis',
   'ellipsis-vertical',
+  'emirati-dirham',
+  'engine',
   'equal',
   'equal-approximately',
+  'equal-approximately-not',
   'equal-not',
   'equal-square',
   'eraser',
   'ethernet-port',
   'euro',
   'ev-charger',
+  'exclamation-mark',
   'expand',
   'external-link',
   'eye',
   'eye-closed',
+  'eye-dashed',
   'eye-off',
-  'facebook',
+  'face-angry',
+  'face-expressionless',
+  'face-grinning',
+  'face-neutral',
+  'face-slightly-frowning',
+  'face-slightly-smiling',
+  'face-slightly-smiling-plus',
   'factory',
   'fan',
   'fast-forward',
+  'faucet',
   'feather',
   'fence',
   'ferris-wheel',
-  'figma',
   'file',
   'file-archive',
   'file-audio',
@@ -2633,6 +3445,7 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'file-code-corner',
   'file-cog',
   'file-cog-2',
+  'file-database',
   'file-diff',
   'file-digit',
   'file-down',
@@ -2675,6 +3488,7 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'file-symlink',
   'file-terminal',
   'file-text',
+  'file-text-sparkles',
   'file-type',
   'file-type-2',
   'file-type-corner',
@@ -2700,6 +3514,7 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'fish-off',
   'fish-symbol',
   'fishing-hook',
+  'fishing-rod',
   'flag',
   'flag-off',
   'flag-triangle-left',
@@ -2722,6 +3537,8 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'fold-vertical',
   'folder',
   'folder-archive',
+  'folder-bookmark',
+  'folder-box',
   'folder-check',
   'folder-clock',
   'folder-closed',
@@ -2739,11 +3556,13 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'folder-key',
   'folder-lock',
   'folder-minus',
+  'folder-network',
   'folder-open',
   'folder-open-dot',
   'folder-output',
   'folder-pen',
   'folder-plus',
+  'folder-plus-corner',
   'folder-root',
   'folder-search',
   'folder-search-2',
@@ -2751,8 +3570,12 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'folder-sync',
   'folder-tree',
   'folder-up',
+  'folder-user',
+  'folder-users',
   'folder-x',
   'folders',
+  'football',
+  'football-helmet',
   'footprints',
   'fork-knife',
   'fork-knife-crossed',
@@ -2761,7 +3584,6 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'form-input',
   'forward',
   'frame',
-  'framer',
   'frown',
   'fuel',
   'fullscreen',
@@ -2769,6 +3591,7 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'funnel',
   'funnel-plus',
   'funnel-x',
+  'galaxy',
   'gallery-horizontal',
   'gallery-horizontal-end',
   'gallery-thumbnails',
@@ -2779,11 +3602,15 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'gamepad-directional',
   'gantt-chart',
   'gantt-chart-square',
+  'gap-horizontal',
+  'gap-vertical',
   'gauge',
   'gauge-circle',
   'gavel',
   'gem',
   'georgian-lari',
+  'germ',
+  'germ-off',
   'ghost',
   'gift',
   'git-branch',
@@ -2804,20 +3631,28 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'git-pull-request-create',
   'git-pull-request-create-arrow',
   'git-pull-request-draft',
-  'github',
-  'gitlab',
   'glass-water',
   'glasses',
   'globe',
   'globe-2',
+  'globe-ban',
+  'globe-check',
+  'globe-clock',
+  'globe-code',
   'globe-lock',
   'globe-off',
+  'globe-plus',
   'globe-x',
   'goal',
+  'golf-ball',
   'gpu',
   'grab',
   'graduation-cap',
   'grape',
+  'graph-hub',
+  'graph-path',
+  'graph-ring',
+  'graph-star',
   'grid',
   'grid-2-x-2',
   'grid-2-x-2-check',
@@ -2827,17 +3662,27 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'grid-2x2-check',
   'grid-2x2-plus',
   'grid-2x2-x',
+  'grid-3-x-2',
   'grid-3-x-3',
+  'grid-3-x-3-off',
   'grid-3x2',
   'grid-3x3',
+  'grid-3x3-off',
+  'grid-lines',
+  'grid-lines-horizontal',
+  'grid-lines-vertical',
   'grip',
   'grip-horizontal',
   'grip-vertical',
+  'groceries',
   'group',
   'guitar',
+  'guitar-electric',
+  'half-note',
   'ham',
   'hamburger',
   'hammer',
+  'hammer-ball-peen',
   'hand',
   'hand-coins',
   'hand-fist',
@@ -2846,7 +3691,10 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'hand-helping',
   'hand-metal',
   'hand-platter',
+  'hand-truck',
   'handbag',
+  'handle-bottom-right',
+  'hands-folded',
   'handshake',
   'hard-drive',
   'hard-drive-download',
@@ -2874,36 +3722,52 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'heart-off',
   'heart-plus',
   'heart-pulse',
+  'heart-x',
   'heater',
   'helicopter',
   'help-circle',
   'helping-hand',
   'hexagon',
   'highlighter',
+  'hiking-stick',
   'history',
+  'hockey-stick',
+  'hole',
   'home',
   'hop',
   'hop-off',
   'hospital',
+  'hot-air-balloon',
   'hotel',
   'hourglass',
+  'hourglass-cog',
   'house',
+  'house-arrow-left',
+  'house-arrow-right',
+  'house-cog',
+  'house-crack-ground',
   'house-heart',
   'house-plug',
   'house-plus',
+  'house-plus-center',
   'house-wifi',
+  'houses',
   'ice-cream',
   'ice-cream-2',
   'ice-cream-bowl',
   'ice-cream-cone',
+  'ice-hockey',
+  'ice-skate',
   'id-card',
   'id-card-lanyard',
   'image',
   'image-down',
+  'image-exclamation-point',
   'image-minus',
   'image-off',
   'image-play',
   'image-plus',
+  'image-sparkles',
   'image-up',
   'image-upscale',
   'images',
@@ -2917,22 +3781,25 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'info',
   'inspect',
   'inspection-panel',
-  'instagram',
   'italic',
   'iteration-ccw',
   'iteration-cw',
+  'iv-bag',
+  'jacket',
   'japanese-yen',
   'joystick',
   'kanban',
   'kanban-square',
   'kanban-square-dashed',
   'kayak',
+  'kazakh-tenge',
   'key',
   'key-round',
   'key-square',
   'keyboard',
   'keyboard-music',
   'keyboard-off',
+  'lambda',
   'lamp',
   'lamp-ceiling',
   'lamp-desk',
@@ -2946,26 +3813,70 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'laptop-2',
   'laptop-minimal',
   'laptop-minimal-check',
+  'laptop-minimal-off',
+  'laptop-minimal-x',
+  'laser',
   'lasso',
   'lasso-select',
   'laugh',
+  'layer-arrow-down',
+  'layer-arrow-up',
   'layers',
   'layers-2',
   'layers-3',
+  'layers-arrow-down',
+  'layers-arrow-up',
+  'layers-minus',
   'layers-plus',
   'layout',
+  'layout-arrow-down',
+  'layout-arrow-right',
   'layout-dashboard',
+  'layout-freeform',
   'layout-grid',
+  'layout-grid-circles',
+  'layout-grid-plus',
   'layout-list',
   'layout-panel-left',
   'layout-panel-top',
   'layout-template',
   'leaf',
   'leafy-green',
+  'leather',
+  'leather-off',
   'lectern',
+  'lens',
   'lens-concave',
   'lens-convex',
+  'letter-a',
+  'letter-b',
+  'letter-c',
+  'letter-d',
+  'letter-e',
+  'letter-f',
+  'letter-g',
+  'letter-h',
+  'letter-i',
+  'letter-j',
+  'letter-k',
+  'letter-l',
+  'letter-m',
+  'letter-n',
+  'letter-o',
+  'letter-p',
+  'letter-q',
+  'letter-r',
+  'letter-s',
+  'letter-spacing',
+  'letter-t',
   'letter-text',
+  'letter-u',
+  'letter-v',
+  'letter-w',
+  'letter-x',
+  'letter-y',
+  'letter-z',
+  'letters',
   'library',
   'library-big',
   'library-square',
@@ -2973,18 +3884,30 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'ligature',
   'lightbulb',
   'lightbulb-off',
+  'lighthouse',
   'line-chart',
+  'line-dot-bottom-vertical',
+  'line-dot-left-horizontal',
   'line-dot-right-horizontal',
+  'line-dot-top-vertical',
+  'line-height',
   'line-squiggle',
+  'line-style',
   'link',
   'link-2',
   'link-2-off',
-  'linkedin',
+  'link-broken',
+  'link-horizontal',
+  'link-horizontal-broken',
+  'link-horizontal-off',
+  'link-interlocked',
+  'link-off',
   'list',
   'list-check',
   'list-checks',
   'list-chevrons-down-up',
   'list-chevrons-up-down',
+  'list-clock',
   'list-collapse',
   'list-end',
   'list-filter',
@@ -2996,11 +3919,14 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'list-ordered',
   'list-plus',
   'list-restart',
+  'list-sort-ascending',
+  'list-sort-descending',
   'list-start',
   'list-todo',
   'list-tree',
   'list-video',
   'list-x',
+  'list-x-corner',
   'loader',
   'loader-2',
   'loader-circle',
@@ -3021,17 +3947,25 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'm-square',
   'magnet',
   'mail',
+  'mail-alert',
+  'mail-badge',
   'mail-check',
+  'mail-clock',
+  'mail-dot',
+  'mail-exclamation-point',
   'mail-minus',
   'mail-open',
+  'mail-pen',
   'mail-plus',
   'mail-question',
   'mail-question-mark',
   'mail-search',
+  'mail-send',
   'mail-warning',
   'mail-x',
   'mailbox',
   'mails',
+  'mango',
   'map',
   'map-minus',
   'map-pin',
@@ -3044,10 +3978,18 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'map-pin-pen',
   'map-pin-plus',
   'map-pin-plus-inside',
+  'map-pin-search',
   'map-pin-x',
   'map-pin-x-inside',
   'map-pinned',
   'map-plus',
+  'margin',
+  'margin-bottom',
+  'margin-horizontal',
+  'margin-left',
+  'margin-right',
+  'margin-top',
+  'margin-vertical',
   'mars',
   'mars-stroke',
   'martini',
@@ -3062,9 +4004,12 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'menu-square',
   'merge',
   'message-circle',
+  'message-circle-alert',
   'message-circle-check',
   'message-circle-code',
   'message-circle-dashed',
+  'message-circle-dashed-check',
+  'message-circle-exclamation-point',
   'message-circle-heart',
   'message-circle-more',
   'message-circle-off',
@@ -3072,13 +4017,17 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'message-circle-question',
   'message-circle-question-mark',
   'message-circle-reply',
+  'message-circle-text',
   'message-circle-warning',
   'message-circle-x',
   'message-square',
+  'message-square-alert',
+  'message-square-check',
   'message-square-code',
   'message-square-dashed',
   'message-square-diff',
   'message-square-dot',
+  'message-square-exclamation-point',
   'message-square-heart',
   'message-square-lock',
   'message-square-more',
@@ -3090,14 +4039,19 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'message-square-text',
   'message-square-warning',
   'message-square-x',
+  'messages-circle',
   'messages-square',
+  'metronome',
   'mic',
   'mic-2',
+  'mic-audio-lines',
   'mic-off',
+  'mic-signal',
   'mic-vocal',
   'microchip',
   'microscope',
   'microwave',
+  'midi-port',
   'milestone',
   'milk',
   'milk-off',
@@ -3109,6 +4063,7 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'mirror-rectangular',
   'mirror-round',
   'monitor',
+  'monitor-activity',
   'monitor-check',
   'monitor-cloud',
   'monitor-cog',
@@ -3116,6 +4071,7 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'monitor-down',
   'monitor-off',
   'monitor-pause',
+  'monitor-pc',
   'monitor-play',
   'monitor-smartphone',
   'monitor-speaker',
@@ -3124,9 +4080,14 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'monitor-x',
   'moon',
   'moon-star',
+  'mop',
+  'mop-sparkles',
+  'moped',
   'more-horizontal',
   'more-vertical',
+  'mosque',
   'motorbike',
+  'mound-shovel',
   'mountain',
   'mountain-snow',
   'mouse',
@@ -3138,6 +4099,9 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'mouse-pointer-ban',
   'mouse-pointer-click',
   'mouse-pointer-square-dashed',
+  'mouse-right',
+  'mouth',
+  'mouth-off',
   'move',
   'move-3-d',
   'move-3d',
@@ -3161,37 +4125,49 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'navigation-2',
   'navigation-2-off',
   'navigation-off',
+  'navigation-vertical',
+  'navigation-vertical-off',
+  'nepali-rupee',
   'network',
   'newspaper',
   'nfc',
+  'nigerian-naira',
   'non-binary',
   'notebook',
+  'notebook-dot',
   'notebook-pen',
   'notebook-tabs',
   'notebook-text',
   'notepad-text',
   'notepad-text-dashed',
+  'numbers',
   'nut',
   'nut-off',
   'octagon',
   'octagon-alert',
+  'octagon-exclamation-point',
   'octagon-minus',
   'octagon-pause',
   'octagon-x',
   'omega',
+  'opacity',
   'option',
   'orbit',
   'origami',
   'outdent',
   'package',
   'package-2',
+  'package-arrow-bend-up-left',
   'package-check',
   'package-minus',
   'package-open',
+  'package-pen',
   'package-plus',
+  'package-question-mark',
   'package-search',
   'package-x',
   'paint-bucket',
+  'paint-gun',
   'paint-roller',
   'paintbrush',
   'paintbrush-2',
@@ -3226,8 +4202,12 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'panels-right-bottom',
   'panels-top-bottom',
   'panels-top-left',
+  'paper-bag',
   'paperclip',
+  'parallelogram',
+  'parasol',
   'parentheses',
+  'park',
   'parking-circle',
   'parking-circle-off',
   'parking-meter',
@@ -3249,17 +4229,35 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'pencil-line',
   'pencil-off',
   'pencil-ruler',
+  'pencil-sparkles',
   'pentagon',
   'percent',
   'percent-circle',
   'percent-diamond',
   'percent-square',
+  'perfume-bottle',
+  'person',
+  'person-arms-spread',
+  'person-cycling',
+  'person-ellipse',
+  'person-height',
+  'person-running',
+  'person-sitting',
   'person-standing',
+  'person-swimming',
+  'person-walking',
+  'person-walking-cane',
+  'person-walking-stick',
+  'person-wheelchair',
+  'person-wheelchair-mobility',
+  'persons-holding-hands',
+  'phi',
   'philippine-peso',
   'phone',
   'phone-call',
   'phone-forwarded',
   'phone-incoming',
+  'phone-log',
   'phone-missed',
   'phone-off',
   'phone-outgoing',
@@ -3283,10 +4281,16 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'pizza',
   'plane',
   'plane-landing',
+  'plane-off',
   'plane-takeoff',
+  'plant-pot',
   'play',
   'play-circle',
+  'play-off',
   'play-square',
+  'playing-card',
+  'playing-cards',
+  'playing-cards-fan',
   'plug',
   'plug-2',
   'plug-zap',
@@ -3294,9 +4298,9 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'plus',
   'plus-circle',
   'plus-square',
-  'pocket',
   'pocket-knife',
   'podcast',
+  'podium',
   'pointer',
   'pointer-off',
   'popcorn',
@@ -3308,6 +4312,8 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'power-square',
   'presentation',
   'printer',
+  'printer-3-d',
+  'printer-3d',
   'printer-check',
   'printer-x',
   'projector',
@@ -3315,16 +4321,17 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'puzzle',
   'pyramid',
   'qr-code',
+  'question-mark',
   'quote',
   'rabbit',
   'radar',
   'radiation',
   'radical',
   'radio',
+  'radio-off',
   'radio-receiver',
   'radio-tower',
   'radius',
-  'rail-symbol',
   'rainbow',
   'rat',
   'ratio',
@@ -3342,7 +4349,11 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'rectangle-ellipsis',
   'rectangle-goggles',
   'rectangle-horizontal',
+  'rectangle-horizontal-play',
+  'rectangle-horizontal-plus',
+  'rectangle-landscape-play',
   'rectangle-vertical',
+  'rectangle-vertical-arrow-down',
   'recycle',
   'redo',
   'redo-2',
@@ -3357,12 +4368,16 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'repeat',
   'repeat-1',
   'repeat-2',
+  'repeat-off',
   'replace',
   'replace-all',
   'reply',
   'reply-all',
   'rewind',
   'ribbon',
+  'road',
+  'robot-arm',
+  'robot-vacuum',
   'rocket',
   'rocking-chair',
   'roller-coaster',
@@ -3370,18 +4385,25 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'rotate-3-d',
   'rotate-3d',
   'rotate-ccw',
+  'rotate-ccw-clock',
   'rotate-ccw-key',
   'rotate-ccw-square',
   'rotate-cw',
+  'rotate-cw-clock',
+  'rotate-cw-fading-clock',
   'rotate-cw-square',
   'route',
+  'route-arrow-right',
   'route-off',
   'router',
   'rows',
   'rows-2',
+  'rows-2-plus-bottom',
+  'rows-2-plus-top',
   'rows-3',
   'rows-4',
   'rss',
+  'rugby-ball',
   'ruler',
   'ruler-dimension-line',
   'russian-ruble',
@@ -3393,19 +4415,24 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'saudi-riyal',
   'save',
   'save-all',
+  'save-check',
   'save-off',
+  'save-pen',
+  'save-plus',
   'scale',
   'scale-3-d',
   'scale-3d',
   'scaling',
   'scan',
   'scan-barcode',
+  'scan-box',
   'scan-eye',
   'scan-face',
   'scan-heart',
   'scan-line',
   'scan-qr-code',
   'scan-search',
+  'scan-square',
   'scan-text',
   'scatter-chart',
   'school',
@@ -3415,15 +4442,21 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'scissors-square',
   'scissors-square-dashed-bottom',
   'scooter',
+  'scratch-blocks',
   'screen-share',
   'screen-share-off',
+  'screw',
+  'screwdriver',
   'scroll',
   'scroll-text',
   'search',
   'search-alert',
   'search-check',
   'search-code',
+  'search-exclamation-point',
+  'search-plus',
   'search-slash',
+  'search-sparkles',
   'search-x',
   'section',
   'send',
@@ -3435,7 +4468,9 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'server',
   'server-cog',
   'server-crash',
+  'server-nas',
   'server-off',
+  'server-plus',
   'settings',
   'settings-2',
   'shapes',
@@ -3446,11 +4481,18 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'shelving-unit',
   'shield',
   'shield-alert',
+  'shield-arrow-right-enter',
   'shield-ban',
   'shield-check',
   'shield-close',
+  'shield-cog',
+  'shield-cog-corner',
   'shield-ellipsis',
+  'shield-exclamation-point',
   'shield-half',
+  'shield-house',
+  'shield-keyhole',
+  'shield-lock',
   'shield-minus',
   'shield-off',
   'shield-plus',
@@ -3459,18 +4501,23 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'shield-user',
   'shield-x',
   'ship',
+  'ship-cargo',
   'ship-wheel',
   'shirt',
   'shopping-bag',
   'shopping-basket',
   'shopping-cart',
+  'shopping-cart-minus',
+  'shopping-cart-plus',
   'shovel',
   'shower-head',
   'shredder',
   'shrimp',
+  'shrimp-off',
   'shrink',
   'shrub',
   'shuffle',
+  'shuttlecock',
   'sidebar',
   'sidebar-close',
   'sidebar-open',
@@ -3485,10 +4532,11 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'signpost',
   'signpost-big',
   'siren',
+  'siren-off',
+  'sixteenth-notes',
   'skip-back',
   'skip-forward',
   'skull',
-  'slack',
   'slash',
   'slash-square',
   'slice',
@@ -3498,6 +4546,7 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'smartphone',
   'smartphone-charging',
   'smartphone-nfc',
+  'smartphone-user-round',
   'smile',
   'smile-plus',
   'snail',
@@ -3522,25 +4571,49 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'split-square-horizontal',
   'split-square-vertical',
   'spool',
+  'sport-shoe',
   'spotlight',
   'spray-can',
   'sprout',
   'square',
   'square-activity',
   'square-arrow-down',
+  'square-arrow-down-enter',
+  'square-arrow-down-exit',
   'square-arrow-down-left',
+  'square-arrow-down-left-enter',
+  'square-arrow-down-left-exit',
   'square-arrow-down-right',
+  'square-arrow-down-right-enter',
+  'square-arrow-down-right-exit',
   'square-arrow-left',
+  'square-arrow-left-enter',
+  'square-arrow-left-exit',
   'square-arrow-out-down-left',
   'square-arrow-out-down-right',
   'square-arrow-out-up-left',
   'square-arrow-out-up-right',
   'square-arrow-right',
+  'square-arrow-right-enter',
+  'square-arrow-right-exit',
   'square-arrow-up',
+  'square-arrow-up-enter',
+  'square-arrow-up-exit',
   'square-arrow-up-left',
+  'square-arrow-up-left-enter',
+  'square-arrow-up-left-exit',
   'square-arrow-up-right',
+  'square-arrow-up-right-enter',
+  'square-arrow-up-right-exit',
   'square-asterisk',
+  'square-axis-dashed-horizontal',
+  'square-axis-dashed-vertical',
+  'square-axis-horizontal',
+  'square-axis-vertical',
+  'square-bookmark',
   'square-bottom-dashed-scissors',
+  'square-centerline-dashed-horizontal',
+  'square-centerline-dashed-vertical',
   'square-chart-gantt',
   'square-check',
   'square-check-big',
@@ -3548,24 +4621,72 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'square-chevron-left',
   'square-chevron-right',
   'square-chevron-up',
+  'square-chevrons-down',
+  'square-chevrons-left',
+  'square-chevrons-right',
+  'square-chevrons-up',
   'square-code',
   'square-dashed',
   'square-dashed-bottom',
   'square-dashed-bottom-code',
   'square-dashed-kanban',
   'square-dashed-mouse-pointer',
+  'square-dashed-plus',
+  'square-dashed-search',
+  'square-dashed-text',
   'square-dashed-top-solid',
+  'square-dashed-x',
+  'square-dashed-x-corner',
+  'square-dimensions',
   'square-divide',
   'square-dot',
   'square-equal',
+  'square-exclamation-point',
   'square-function',
   'square-gantt-chart',
   'square-kanban',
+  'square-kanban-plus',
+  'square-letter-a',
+  'square-letter-b',
+  'square-letter-c',
+  'square-letter-d',
+  'square-letter-e',
+  'square-letter-f',
+  'square-letter-g',
+  'square-letter-h',
+  'square-letter-i',
+  'square-letter-j',
+  'square-letter-k',
+  'square-letter-l',
+  'square-letter-m',
+  'square-letter-n',
+  'square-letter-o',
+  'square-letter-p',
+  'square-letter-p-off',
+  'square-letter-q',
+  'square-letter-r',
+  'square-letter-s',
+  'square-letter-t',
+  'square-letter-u',
+  'square-letter-v',
+  'square-letter-w',
+  'square-letter-x',
+  'square-letter-y',
+  'square-letter-z',
   'square-library',
+  'square-list',
   'square-m',
   'square-menu',
   'square-minus',
   'square-mouse-pointer',
+  'square-off',
+  'square-padding',
+  'square-padding-bottom',
+  'square-padding-horizontal',
+  'square-padding-left',
+  'square-padding-right',
+  'square-padding-top',
+  'square-padding-vertical',
   'square-parking',
   'square-parking-off',
   'square-pause',
@@ -3575,12 +4696,14 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'square-pilcrow',
   'square-play',
   'square-plus',
+  'square-plus-corner',
   'square-power',
   'square-radical',
   'square-round-corner',
   'square-scissors',
   'square-sigma',
   'square-slash',
+  'square-sparkles',
   'square-split-horizontal',
   'square-split-vertical',
   'square-square',
@@ -3588,6 +4711,16 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'square-star',
   'square-stop',
   'square-terminal',
+  'square-text',
+  'square-text-align-bottom-center',
+  'square-text-align-bottom-left',
+  'square-text-align-bottom-right',
+  'square-text-align-middle-center',
+  'square-text-align-middle-left',
+  'square-text-align-middle-right',
+  'square-text-align-top-center',
+  'square-text-align-top-left',
+  'square-text-align-top-right',
   'square-user',
   'square-user-round',
   'square-x',
@@ -3598,24 +4731,45 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'squircle',
   'squircle-dashed',
   'squirrel',
+  'stairs-arrow-down-left',
+  'stairs-arrow-up-right',
   'stamp',
   'star',
+  'star-check',
   'star-half',
+  'star-minus',
   'star-off',
+  'star-plus',
+  'star-x',
   'stars',
+  'steering-wheel',
   'step-back',
   'step-forward',
   'stethoscope',
   'sticker',
   'sticky-note',
+  'sticky-note-check',
+  'sticky-note-minus',
+  'sticky-note-off',
+  'sticky-note-plus',
+  'sticky-note-x',
+  'sticky-notes',
   'stone',
   'stop-circle',
   'store',
   'stretch-horizontal',
   'stretch-vertical',
   'strikethrough',
+  'stroke-line-cap-butt',
+  'stroke-line-cap-round',
+  'stroke-line-cap-square',
+  'stroke-line-join-bevel',
+  'stroke-line-join-miter',
+  'stroke-line-join-round',
+  'stroke-width',
   'subscript',
   'subtitles',
+  'summary',
   'sun',
   'sun-dim',
   'sun-medium',
@@ -3636,13 +4790,18 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'table-cells-split',
   'table-columns-split',
   'table-config',
+  'table-dictionary',
   'table-of-contents',
   'table-properties',
   'table-rows-split',
+  'table-tennis',
   'tablet',
   'tablet-smartphone',
   'tablets',
   'tag',
+  'tag-cog',
+  'tag-plus',
+  'tag-x',
   'tags',
   'tally-1',
   'tally-2',
@@ -3652,6 +4811,7 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'tangent',
   'target',
   'telescope',
+  'tennis-ball',
   'tent',
   'tent-tree',
   'terminal',
@@ -3664,10 +4824,14 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'text-align-center',
   'text-align-end',
   'text-align-justify',
+  'text-align-justify-center',
+  'text-align-justify-end',
+  'text-align-justify-start',
   'text-align-start',
   'text-cursor',
   'text-cursor-input',
   'text-initial',
+  'text-pen',
   'text-quote',
   'text-search',
   'text-select',
@@ -3679,6 +4843,7 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'thermometer-sun',
   'thumbs-down',
   'thumbs-up',
+  'tic-tac-toe',
   'ticket',
   'ticket-check',
   'ticket-minus',
@@ -3688,14 +4853,18 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'ticket-x',
   'tickets',
   'tickets-plane',
+  'timeline',
   'timer',
   'timer-off',
   'timer-reset',
   'toggle-left',
   'toggle-right',
   'toilet',
+  'tombstone',
   'tool-case',
   'toolbox',
+  'toothbrush',
+  'toothbrush-sparkles',
   'tornado',
   'torus',
   'touchpad',
@@ -3705,29 +4874,37 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'toy-brick',
   'tractor',
   'traffic-cone',
+  'trailer',
   'train',
   'train-front',
   'train-front-tunnel',
+  'train-high-speed',
   'train-track',
   'tram-front',
   'transgender',
   'trash',
   'trash-2',
+  'trash-leaf',
+  'trash-off',
   'tree-deciduous',
   'tree-palm',
   'tree-pine',
   'trees',
-  'trello',
   'trending-down',
   'trending-up',
   'trending-up-down',
   'triangle',
   'triangle-alert',
   'triangle-dashed',
+  'triangle-exclamation-point',
   'triangle-right',
+  'triangles-centerline-dashed-horizontal',
+  'triangles-centerline-dashed-vertical',
   'trophy',
+  'trowel',
   'truck',
   'truck-electric',
+  'tube-lotion',
   'turkish-lira',
   'turntable',
   'turtle',
@@ -3735,8 +4912,6 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'tv-2',
   'tv-minimal',
   'tv-minimal-play',
-  'twitch',
-  'twitter',
   'type',
   'type-outline',
   'umbrella',
@@ -3757,14 +4932,18 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'upload',
   'upload-cloud',
   'usb',
+  'usb-c-port',
   'user',
   'user-2',
   'user-check',
   'user-check-2',
   'user-circle',
   'user-circle-2',
+  'user-clock',
   'user-cog',
   'user-cog-2',
+  'user-exclamation-point',
+  'user-group',
   'user-key',
   'user-lock',
   'user-minus',
@@ -3772,16 +4951,26 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'user-pen',
   'user-plus',
   'user-plus-2',
+  'user-question-mark',
   'user-round',
+  'user-round-arrow-left',
   'user-round-check',
+  'user-round-clock',
   'user-round-cog',
+  'user-round-exclamation-point',
+  'user-round-group',
   'user-round-key',
   'user-round-minus',
   'user-round-pen',
   'user-round-plus',
+  'user-round-question-mark',
   'user-round-search',
+  'user-round-shield',
+  'user-round-star',
+  'user-round-stethoscope',
   'user-round-x',
   'user-search',
+  'user-shield',
   'user-square',
   'user-square-2',
   'user-star',
@@ -3789,13 +4978,16 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'user-x-2',
   'users',
   'users-2',
+  'users-collaboration',
   'users-round',
+  'users-round-collaboration',
   'utensils',
   'utensils-crossed',
   'utility-pole',
   'van',
   'variable',
   'vault',
+  'vector-polygon',
   'vector-square',
   'vegan',
   'venetian-mask',
@@ -3808,7 +5000,10 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'video-off',
   'videotape',
   'view',
+  'virus',
+  'virus-off',
   'voicemail',
+  'volcano',
   'volleyball',
   'volume',
   'volume-1',
@@ -3824,25 +5019,32 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'wand',
   'wand-2',
   'wand-sparkles',
+  'wardrobe',
   'warehouse',
+  'warehouse-waves',
   'washing-machine',
   'watch',
   'waves',
   'waves-arrow-down',
   'waves-arrow-up',
+  'waves-horizontal',
   'waves-ladder',
+  'waves-vertical',
   'waypoints',
   'webcam',
+  'webcam-off',
   'webhook',
   'webhook-off',
   'weight',
   'weight-tilde',
   'wheat',
   'wheat-off',
+  'whistle',
   'whole-word',
   'wifi',
   'wifi-cog',
   'wifi-high',
+  'wifi-lock',
   'wifi-low',
   'wifi-off',
   'wifi-pen',
@@ -3850,20 +5052,34 @@ export const LUCIDE_ICON_NAMES: ReadonlySet<string> = new Set([
   'wifi-zero',
   'wind',
   'wind-arrow-down',
+  'wind-arrow-up',
   'wine',
   'wine-off',
   'workflow',
   'worm',
   'wrap-text',
   'wrench',
+  'wrench-off',
   'x',
   'x-circle',
   'x-line-top',
   'x-octagon',
   'x-square',
-  'youtube',
   'zap',
   'zap-off',
+  'zodiac-aquarius',
+  'zodiac-aries',
+  'zodiac-cancer',
+  'zodiac-capricorn',
+  'zodiac-gemini',
+  'zodiac-leo',
+  'zodiac-libra',
+  'zodiac-ophiuchus',
+  'zodiac-pisces',
+  'zodiac-sagittarius',
+  'zodiac-scorpio',
+  'zodiac-taurus',
+  'zodiac-virgo',
   'zoom-in',
   'zoom-out',
 ]);

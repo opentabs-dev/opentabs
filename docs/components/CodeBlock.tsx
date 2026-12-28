@@ -1,10 +1,9 @@
 'use client';
 
-import { Check, ClipboardCopy } from 'lucide-react';
 import type { HTMLAttributes } from 'react';
-import { useRef, useState } from 'react';
-import { Button } from '@/components/retroui';
+import { useRef } from 'react';
 import { cn } from '@/lib/utils';
+import { CopyButton } from './CopyButton';
 
 export const CodeBlock = ({
   className,
@@ -13,47 +12,28 @@ export const CodeBlock = ({
   'data-copy': forceCopy,
   ...props
 }: HTMLAttributes<HTMLPreElement> & { 'data-language'?: string; 'data-copy'?: string }) => {
-  const [hasCopied, setHasCopied] = useState(false);
   const preRef = useRef<HTMLPreElement>(null);
   const showCopy = (language !== undefined && language !== '') || forceCopy !== undefined;
-
-  const handleClickCopy = () => {
-    const code = preRef.current?.textContent;
-    if (code) {
-      setHasCopied(true);
-      navigator.clipboard.writeText(code).catch(() => undefined);
-
-      setTimeout(() => {
-        setHasCopied(false);
-      }, 3000);
-    }
-  };
 
   return (
     <div className="relative my-6">
       {showCopy && (
-        <div className="hidden items-center justify-between rounded-t-(--radius) border-white/10 border-b bg-code-bg px-4 py-2 md:flex">
-          {language ? <span className="font-mono text-code-fg text-xs">{language}</span> : <span />}
-          <Button disabled={hasCopied} size="sm" onClick={handleClickCopy}>
-            {hasCopied ? 'Copied' : 'Copy'}
-          </Button>
+        <div className="bg-code-bg flex items-center justify-between rounded-t-(--radius) border-b border-white/10 px-4 py-2">
+          {language ? <span className="text-code-fg font-mono text-xs">{language}</span> : <span />}
+          <CopyButton text={() => preRef.current?.textContent ?? ''} />
         </div>
       )}
       <pre
         className={cn(
-          'overflow-x-auto rounded-(--radius) bg-code-bg p-4 text-code-fg',
-          showCopy && 'md:rounded-t-none',
+          'bg-code-bg text-code-fg overflow-x-auto rounded-(--radius) p-4',
+          showCopy && 'rounded-t-none',
           className,
         )}
         data-language={language}
-        {...props}>
-        <span ref={preRef}>{children}</span>
+        {...props}
+        ref={preRef}>
+        {children}
       </pre>
-      {showCopy && (
-        <Button disabled={hasCopied} size="icon" onClick={handleClickCopy} className="absolute top-3 right-3 md:hidden">
-          {hasCopied ? <Check className="h-4 w-4" /> : <ClipboardCopy className="h-4 w-4" />}
-        </Button>
-      )}
     </div>
   );
 };

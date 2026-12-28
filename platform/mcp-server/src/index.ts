@@ -111,6 +111,11 @@ const reloadCount = isHotReload ? hotState.reloadCount + 1 : 0;
 
 const state: ServerState = hotState?.state ?? createState();
 
+if (process.send && process.env.OPENTABS_PROXY === '1' && process.env.OPENTABS_RESTORE_SESSIONS) {
+  state.restoringSessions = new Set(process.env.OPENTABS_RESTORE_SESSIONS.split(','));
+  delete process.env.OPENTABS_RESTORE_SESSIONS;
+}
+
 // Patch missing fields from defaults so that newly added ServerState fields
 // are present on the persisted state object after hot reload during development.
 // Only patches top-level keys — structural type changes to existing fields

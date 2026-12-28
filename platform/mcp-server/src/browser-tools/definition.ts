@@ -11,8 +11,12 @@
  *   array or individual handler references outside of a single request scope.
  */
 
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { z } from 'zod';
 import type { ServerState } from '../state.js';
+
+/** Keep nested browser operations on the requested profile across async calls. */
+export const browserProfile = new AsyncLocalStorage<string>();
 
 /** A browser tool definition with Zod input schema and a handler */
 interface BrowserToolDefinition<TInput extends z.ZodObject = z.ZodObject> {

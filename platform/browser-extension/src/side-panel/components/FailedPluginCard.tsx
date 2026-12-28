@@ -21,29 +21,29 @@ const FailedPluginCard = ({ plugin, onRemove, removing }: FailedPluginCardProps)
   };
 
   return (
-    <div className="rounded border-2 border-destructive/50 bg-destructive/10 p-3">
+    <div className="border-destructive/50 bg-destructive/10 rounded border-2 p-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />
+          <AlertTriangle className="text-destructive h-4 w-4 shrink-0" />
           <span className="font-head text-destructive text-sm">Failed to load</span>
         </div>
         <button
           type="button"
           onClick={() => setConfirmOpen(true)}
           disabled={removing}
-          className="cursor-pointer text-muted-foreground transition-colors hover:text-destructive disabled:opacity-50">
+          className="text-muted-foreground hover:text-destructive cursor-pointer transition-colors disabled:opacity-50">
           {removing ? <Loader size="sm" /> : <Trash2 className="h-3.5 w-3.5" />}
         </button>
       </div>
-      <div className="mt-1 truncate text-muted-foreground text-xs">{plugin.specifier}</div>
-      <div className={`mt-1 select-text text-destructive/80 text-xs leading-snug ${expanded ? '' : 'line-clamp-2'}`}>
+      <div className="text-muted-foreground mt-1 truncate text-xs">{plugin.specifier}</div>
+      <div className={`text-destructive/80 mt-1 text-xs leading-snug select-text ${expanded ? '' : 'line-clamp-2'}`}>
         {plugin.error}
       </div>
       {plugin.error.length > 100 && (
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
-          className="mt-1 cursor-pointer text-muted-foreground text-xs underline">
+          className="text-muted-foreground mt-1 cursor-pointer text-xs underline">
           {expanded ? 'Show less' : 'Show more'}
         </button>
       )}
@@ -57,7 +57,7 @@ const FailedPluginCard = ({ plugin, onRemove, removing }: FailedPluginCardProps)
             <p className="text-foreground text-sm">
               Are you sure you want to remove this plugin path from your config?
             </p>
-            <p className="mt-2 break-all rounded border border-border bg-muted/50 p-2 font-mono text-xs">
+            <p className="border-border bg-muted/50 mt-2 rounded border p-2 font-mono text-xs break-all">
               {plugin.specifier}
             </p>
           </Dialog.Body>

@@ -348,10 +348,11 @@ test.describe('Side panel — disabled tool dispatch rejection', () => {
         )
         .toBe(true);
 
-      // Call the disabled tool — should return isError: true with review flow message
+      // A per-tool override preserves the review of this plugin version.
       const disabledResult = await mcpClient.callTool('e2e-test__echo', { message: 'hello' });
       expect(disabledResult.isError).toBe(true);
-      expect(disabledResult.content).toContain('has not been reviewed yet');
+      expect(disabledResult.content).toContain('currently disabled');
+      expect(disabledResult.content).not.toContain('plugin_inspect');
 
       // Re-enable the echo tool
       await selectPermission(sidePanelPage, 'Permission for echo tool', 'Auto');

@@ -1,10 +1,14 @@
-/**
- * Plugin configuration accessor.
- * Reads resolved settings injected by the adapter IIFE at runtime.
- * Returns undefined when no config is available (tests, unconfigured plugins).
- */
+/** Replaced with the canonical package-derived name when bundling this adapter. */
+declare const __OPENTABS_PLUGIN_NAME__: string;
+export const adapterName = typeof __OPENTABS_PLUGIN_NAME__ === 'string' ? __OPENTABS_PLUGIN_NAME__ : undefined;
+
+type Settings = Record<string, string | number | boolean>;
+
+/** The binding belongs to this SDK bundle and remains stable across awaits. */
 export const getConfig = (key: string): string | number | boolean | undefined => {
-  const ot = (globalThis as Record<string, unknown>).__openTabs as Record<string, unknown> | undefined;
-  const config = ot?.pluginConfig as Record<string, string | number | boolean> | undefined;
-  return config?.[key];
+  const runtime = (globalThis as Record<string, unknown>).__openTabs as
+    | { pluginConfigs?: Record<string, Settings>; pluginConfig?: Settings }
+    | undefined;
+  const settings = adapterName && runtime?.pluginConfigs ? runtime.pluginConfigs[adapterName] : runtime?.pluginConfig;
+  return settings?.[key];
 };

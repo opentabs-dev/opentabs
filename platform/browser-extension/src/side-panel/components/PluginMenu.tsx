@@ -76,11 +76,11 @@ const PluginMenu = ({
         <Menu.Trigger asChild>
           <button
             type="button"
-            className="relative flex h-6 w-6 items-center justify-center rounded hover:bg-muted/50"
+            className="hover:bg-muted/50 relative flex h-6 w-6 items-center justify-center rounded"
             aria-label="Plugin options">
             <MoreHorizontal className={`h-4 w-4 ${muted ? 'text-muted-foreground' : ''}`} />
             {plugin.update && (
-              <div className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full border border-border bg-primary" />
+              <div className="border-border bg-primary absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full border" />
             )}
           </button>
         </Menu.Trigger>
@@ -116,9 +116,9 @@ const PluginMenu = ({
               <strong className="font-head">{plugin.displayName}</strong>?
             </p>
             {isLocal ? (
-              <p className="mt-1 text-muted-foreground text-xs">This will remove the plugin path from your config.</p>
+              <p className="text-muted-foreground mt-1 text-xs">This will remove the plugin path from your config.</p>
             ) : (
-              <p className="mt-1 text-muted-foreground text-xs">
+              <p className="text-muted-foreground mt-1 text-xs">
                 This will run npm uninstall and remove the plugin globally.
               </p>
             )}

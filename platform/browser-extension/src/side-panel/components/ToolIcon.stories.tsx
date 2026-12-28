@@ -18,7 +18,7 @@ const Gallery: Story = {
         {icons.map((icon, i) => (
           <div key={i} className="flex flex-col items-center gap-1">
             <ToolIcon icon={icon} />
-            <span className="font-mono text-[10px] text-muted-foreground">{icon ?? 'none'}</span>
+            <span className="text-muted-foreground font-mono text-[10px]">{icon ?? 'none'}</span>
           </div>
         ))}
       </div>

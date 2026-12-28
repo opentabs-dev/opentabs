@@ -1,6 +1,5 @@
 import { Toaster } from '@/components/retroui';
 import TopNav from '@/components/TopNav';
-import { ThemeProvider } from '@/contexts/ThemeContext';
 import './global.css';
 import type { Metadata } from 'next';
 import { Archivo_Black, Space_Grotesk, Space_Mono } from 'next/font/google';
@@ -38,40 +37,32 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    // The inline script sets the root theme class before hydration.
+    <html lang="en" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
             __html: `
-              (function() {
-                try {
-                  const darkMode = localStorage.getItem('darkMode');
-                  if (darkMode === 'dark') {
-                    document.documentElement.classList.add('dark');
-                  } else {
-                    document.documentElement.classList.remove('dark');
-                  }
-                } catch (e) {
-                  console.error('Error applying theme:', e);
+              try {
+                if (localStorage.getItem('darkMode') === 'dark') {
+                  document.documentElement.classList.add('dark');
                 }
-              })();
+              } catch {}
             `,
           }}
         />
       </head>
       <body className={`${head.variable} ${sans.variable} ${mono.variable}`}>
-        <ThemeProvider>
-          <div className="bg-background text-foreground">
-            <a
-              href="#main-content"
-              className="sr-only bg-primary text-foreground focus:not-sr-only focus:absolute focus:z-[100] focus:p-4 focus:font-bold">
-              Skip to main content
-            </a>
-            <TopNav />
-            <main id="main-content">{children}</main>
-            <Toaster />
-          </div>
-        </ThemeProvider>
+        <div className="bg-background text-foreground">
+          <a
+            href="#main-content"
+            className="bg-primary text-primary-foreground sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:p-4 focus:font-bold">
+            Skip to main content
+          </a>
+          <TopNav />
+          <main id="main-content">{children}</main>
+          <Toaster />
+        </div>
       </body>
     </html>
   );

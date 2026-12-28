@@ -50,8 +50,8 @@ export default async function DocPage({ params }: IProps) {
   return (
     <>
       {/* Main Content */}
-      <div className="w-full min-w-0 max-w-2xl flex-1 overflow-hidden px-4 py-12">
-        <h1 className="mb-4 font-bold text-4xl tracking-tight">{doc.title}</h1>
+      <div className="w-full max-w-2xl min-w-0 flex-1 overflow-hidden px-4 py-12">
+        <h1 className="mb-4 text-4xl font-bold tracking-tight">{doc.title}</h1>
         <MDX code={doc.body} />
         <p className="mt-12 text-right">Last Updated: {format(new Date(doc.lastUpdated), 'dd MMM, yyyy')}</p>
       </div>

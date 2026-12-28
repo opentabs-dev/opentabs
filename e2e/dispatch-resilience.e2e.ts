@@ -13,7 +13,7 @@
  * All tests use dynamic ports and are safe for parallel execution.
  */
 
-import { createMcpClient, expect, fetchWsInfo, test } from './fixtures.js';
+import { createMcpClient, createRawWsConnection, expect, fetchWsInfo, test } from './fixtures.js';
 import {
   callToolExpectSuccess,
   openTestAppTab,
@@ -492,128 +492,42 @@ test.describe('Concurrent tool dispatch timeouts', () => {
 // ---------------------------------------------------------------------------
 
 test.describe('Server-side dispatch timeout', () => {
-  test('DISPATCH_TIMEOUT_MS fires when extension response never reaches server', async ({
+  test('times out an unanswered dispatch and handles the next call on the same connection', async ({
     mcpServer,
-    testServer,
-    extensionContext,
     mcpClient,
   }) => {
-    // This test takes ~30s — the full DISPATCH_TIMEOUT_MS duration
-    test.slow();
-
-    const page = await setupToolTest(mcpServer, testServer, extensionContext, mcpClient);
-
-    // Verify the tool works normally before the timeout test
-    const okOutput = await callToolExpectSuccess(mcpClient, mcpServer, 'e2e-test__echo', { message: 'pre-timeout' });
-    expect(okOutput.message).toBe('pre-timeout');
-
-    // Fire the tool call. The extension receives tool.dispatch and begins
-    // executing the adapter. We immediately replace the extension's WS with
-    // a fake client. The old WS is closed by the server, but since
-    // state.extensionWs now points to the fake WS, the close handler does
-    // NOT reject pending dispatches (the `state.extensionWs === ws` check
-    // fails for the old WS). The extension's adapter finishes executing and
-    // tries to send the result, but the WS is closed so the response never
-    // reaches the server. The server's 30s DISPATCH_TIMEOUT_MS fires.
-
-    // Create a fresh MCP client with its own session for the long-timeout call.
-    // The standard mcpClient has a 30s fetch timeout that would race with the
-    // 30s dispatch timeout, so we use a 45s timeout via the options parameter.
-    const timeoutClient = createMcpClient(mcpServer.port, mcpServer.secret);
-    await timeoutClient.initialize();
+    // The extension has its own 25s script deadline. A silent transport exercises
+    // the server's independent 30s deadline without racing a browser response.
+    const ws = await createRawWsConnection(mcpServer.port, mcpServer.secret, 'timeout-test');
+    const received: string[] = [];
+    ws.onmessage = event => {
+      const message = JSON.parse(String(event.data)) as {
+        id: string;
+        method: string;
+        params: { input: { message: string } };
+      };
+      if (message.method !== 'tool.dispatch') return;
+      const text = message.params.input.message;
+      received.push(text);
+      if (text === 'unanswered') return;
+      ws.send(JSON.stringify({ jsonrpc: '2.0', id: message.id, result: { output: { ok: true, message: text } } }));
+    };
     try {
-      // Get the authenticated WS URL and secret
-      const { wsUrl, wsSecret: timeoutWsSecret } = await fetchWsInfo(mcpServer.port, mcpServer.secret);
+      await mcpServer.waitForHealth(health => health.extensionConnections === 1);
+      const echo = (message: string) => mcpClient.callTool('e2e-test__echo', { message }, { timeout: 45_000 });
+      const before = await echo('before');
+      expect(parseToolResult(before.content).message).toBe('before');
 
-      // Set the test server to a 60s delay so the adapter is blocked waiting for
-      // the HTTP response when we replace the WebSocket. Without this, the echo
-      // tool returns instantly and the extension sends the response before we can
-      // disconnect it.
-      await testServer.setSlow(60_000);
+      const response = await echo('unanswered');
+      expect(response.isError).toBe(true);
+      expect(response.content).toContain('Dispatch e2e-test/echo timed out after 30000ms');
 
-      // Fire the tool call (non-blocking) with a 45s timeout, then immediately
-      // steal the extension's WS so the response can never reach the server.
-      const start = Date.now();
-      const toolCallPromise = timeoutClient.callTool(
-        'e2e-test__echo',
-        { message: 'should-timeout' },
-        { timeout: 45_000 },
-      );
-
-      // Poll the test server until the in-flight request arrives
-      await waitFor(
-        async () => {
-          const invocations = await testServer.invocations();
-          return invocations.some(
-            i => i.path === '/api/echo' && (i.body as Record<string, unknown>).message === 'should-timeout',
-          );
-        },
-        10_000,
-        200,
-        'in-flight echo tool call to reach test server',
-      );
-
-      // Replace the extension's WebSocket with a fake client.
-      // The server closes the old WS (triggering a close event), but since
-      // state.extensionWs is now the fake WS, the close handler doesn't reject
-      // pending dispatches. The extension's response has nowhere to go.
-      mcpServer.logs.length = 0;
-      const timeoutProtocols = ['opentabs'];
-      if (timeoutWsSecret) timeoutProtocols.push(timeoutWsSecret);
-      const fakeWs = timeoutProtocols.length > 1 ? new WebSocket(wsUrl, timeoutProtocols) : new WebSocket(wsUrl);
-      await new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error('Fake WebSocket connect timeout')), 5_000);
-        fakeWs.onopen = () => {
-          clearTimeout(timer);
-          resolve();
-        };
-        fakeWs.onerror = () => {
-          clearTimeout(timer);
-          reject(new Error('Fake WebSocket connect failed'));
-        };
-      });
-
-      try {
-        await waitForLog(mcpServer, 'Closing previous extension WebSocket', 5_000);
-
-        // Wait for the server's DISPATCH_TIMEOUT_MS (30s) to fire
-        const response = await toolCallPromise;
-        const elapsed = Date.now() - start;
-
-        // Verify the server returned a dispatch timeout error
-        expect(response.isError).toBe(true);
-        expect(response.content.toLowerCase()).toContain('timed out');
-
-        // The timeout should take approximately 30s (DISPATCH_TIMEOUT_MS)
-        expect(elapsed).toBeGreaterThan(25_000);
-        expect(elapsed).toBeLessThan(40_000);
-      } finally {
-        // Always close the fake WS so orphaned connections don't accumulate on failure
-        fakeWs.close();
-      }
+      const after = await echo('after');
+      expect(parseToolResult(after.content).message).toBe('after');
+      expect(received).toEqual(['before', 'unanswered', 'after']);
     } finally {
-      // Always reset slow mode and close the MCP client regardless of test outcome
-      // so that leaked sessions and slow-mode state don't affect subsequent tests.
-      await testServer.setSlow(0);
-      await timeoutClient.close();
+      ws.close();
     }
-
-    // Verify recovery: wait for the real extension to reconnect, then confirm
-    // subsequent tool calls work normally.
-    await waitForExtensionConnected(mcpServer, 45_000);
-    await waitForLog(mcpServer, 'plugin(s) mapped');
-
-    const afterTimeoutResult = await waitForToolResult(
-      mcpClient,
-      'e2e-test__echo',
-      { message: 'after-timeout' },
-      { isError: false },
-      15_000,
-    );
-    const afterTimeoutOutput = parseToolResult(afterTimeoutResult.content);
-    expect(afterTimeoutOutput.message).toBe('after-timeout');
-
-    await page.close();
   });
 });
 

@@ -1,14 +1,18 @@
 ---
 title: Installation
 description: Install OpenTabs for your role — user, plugin developer, or platform contributor.
-lastUpdated: 2026-03-10
+lastUpdated: 2026-12-27
 ---
 
 What you install depends on what you're here to do. Pick your path and skip the rest.
 
 ## For Users
 
-You want to use OpenTabs with existing plugins and the built-in browser tools. You need **Node.js 22+** and **Google Chrome** (or any Chromium-based browser).
+You want to use OpenTabs with existing plugins and the built-in browser tools. You need **Node.js 22.22+** and **Google Chrome** (or any Chromium-based browser).
+
+Choose **Ask your AI** to copy a setup prompt for a local agent with terminal access. Preview it first or switch to **Terminal** to install manually. You control Chrome and tool permissions in both flows.
+
+<AgentSetup />
 
 ### Install the CLI
 
@@ -20,11 +24,9 @@ You want to use OpenTabs with existing plugins and the built-in browser tools. Y
 opentabs start
 ```
 
-First run creates the `~/.opentabs/` directory, generates an auth secret, and installs the Chrome extension files. It also prints ready-to-copy config blocks for Claude Code, Cursor, Windsurf, and OpenCode with your secret already filled in. Hang onto those for step 4.
+The first start prepares the extension and a local authentication secret. Keep this terminal open or run `opentabs start --background`. With a stdio client, the bridge can also start the server for you.
 
 ### Load the Chrome extension
-
-Yeah, you have to manually load it. Chrome doesn't let you distribute Manifest V3 extensions outside the Chrome Web Store for localhost servers. It takes 30 seconds:
 
 1. Open `chrome://extensions/` in Chrome
 2. Enable **Developer mode** (top-right toggle)
@@ -34,32 +36,27 @@ The extension connects to the server automatically.
 
 ### Configure your MCP client
 
-Grab the config block that `opentabs start` printed and paste it into your client's config file. That's it.
+If your agent already registered OpenTabs, skip registration. Otherwise, run **one** of these in another terminal.
 
-For Claude Code, the fastest way is the CLI:
+For [Codex](https://developers.openai.com/codex/mcp/)
 
 ```bash
-claude mcp add --transport http opentabs http://127.0.0.1:9515/mcp \
-  --header "Authorization: Bearer YOUR_SECRET_HERE"
+opentabs setup --client codex --register
 ```
 
-Or merge it manually into `~/.claude.json` (under `"mcpServers"`):
+For [Claude Code](https://code.claude.com/docs/en/mcp)
 
-```json
-{
-  "mcpServers": {
-    "opentabs": {
-      "type": "http",
-      "url": "http://127.0.0.1:9515/mcp",
-      "headers": {
-        "Authorization": "Bearer YOUR_SECRET_HERE"
-      }
-    }
-  }
-}
+```bash
+opentabs setup --client claude --register
 ```
 
-Replace `YOUR_SECRET_HERE` with the secret from the config output.
+For Cursor, VS Code or OpenCode, run `opentabs setup --client cursor`, `--client vscode` or `--client opencode` and merge the displayed entry into the client’s MCP settings. Preserve other entries. Add `--dry-run` to preview any setup command.
+
+If your CLI lacks `setup`, add a local stdio server named `opentabs` with command `opentabs` and arguments `["start", "--stdio"]`. For example, run `codex mcp add opentabs -- opentabs start --stdio` or `claude mcp add --transport stdio --scope user opentabs -- opentabs start --stdio`. Start the local server first on older CLI versions.
+
+Reconnect the client and check that OpenTabs appears in its MCP tool list. Run `opentabs doctor` to check the extension connection.
+
+For large tool catalogs, append `--gateway` to the setup command when creating the entry. To configure Streamable HTTP, run `opentabs start --show-config` in a private terminal and use the [MCP configuration reference](/docs/reference/mcp-server#mcp-client-configuration). This output contains a credential. Keep it out of chat, screenshots and version control.
 
 ### Install plugins
 
@@ -75,7 +72,7 @@ opentabs status
 opentabs doctor
 ```
 
-You're good. Your AI agent can now use all registered plugin tools and the built-in browser tools.
+Verify that the extension is connected. Review the installed plugin and choose its permissions before calling a tool.
 
 ---
 
@@ -122,7 +119,7 @@ See the [Plugin Development guide](/docs/guides/plugin-development) for a comple
 
 ## For Contributors
 
-Welcome aboard. You need **[Node.js](https://nodejs.org)** (v22+) and **Google Chrome**.
+Welcome aboard. You need **[Node.js](https://nodejs.org)** (v22.22+) and **Google Chrome**.
 
 ### Clone and build
 
@@ -149,13 +146,7 @@ This starts the MCP server with the dev proxy for hot reload. When you rebuild p
 
 ### Configure your MCP client
 
-Get the auth secret from the auto-generated config:
-
-```bash
-cat ~/.opentabs/extension/auth.json | jq -r .secret
-```
-
-Add it to your MCP client as shown in the [For Users](#configure-your-mcp-client) section.
+Follow [the client setup steps](#configure-your-mcp-client) with the dev server running. Use the same port for the server and the client.
 
 ### Run the checks
 

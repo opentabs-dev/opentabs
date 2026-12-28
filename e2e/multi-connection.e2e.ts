@@ -396,6 +396,54 @@ test.describe('Multi-connection WebSocket support', () => {
     }
   });
 
+  test('overlapping tab IDs require a profile and concurrent calls stay on their own connections', async ({
+    mcpServer,
+    mcpClient,
+  }) => {
+    const profiles = ['profile-a', 'profile-b'];
+    const sockets: WebSocket[] = [];
+    const received: string[] = [];
+    try {
+      for (const name of profiles) {
+        const ws = await createRawWsConnection(mcpServer.port, mcpServer.secret, name);
+        sockets.push(ws);
+        ws.onmessage = event => {
+          const msg = JSON.parse(String(event.data)) as { id: string; method: string };
+          if (msg.method === 'browser.listTabs') {
+            ws.send(
+              JSON.stringify({
+                jsonrpc: '2.0',
+                id: msg.id,
+                result: [{ id: 42, title: name, url: 'https://example.org/' }],
+              }),
+            );
+          } else if (msg.method === 'browser.getTabInfo') {
+            received.push(name);
+            ws.send(JSON.stringify({ jsonrpc: '2.0', id: msg.id, result: { id: 42, title: name } }));
+          }
+        };
+      }
+      await mcpServer.waitForHealth(h => h.extensionConnections === 2);
+      expect((await mcpClient.callTool('browser_list_tabs')).isError).toBe(false);
+      const ambiguous = await mcpClient.callTool('browser_get_tab_info', { tabId: 42 });
+      expect(ambiguous.isError).toBe(true);
+      expect(ambiguous.content).toContain('browserConnectionId');
+      const unknown = await mcpClient.callTool('browser_get_tab_info', { tabId: 9999 });
+      expect(unknown.isError).toBe(true);
+      expect(unknown.content).toContain('No known profile');
+
+      expect(received).toEqual([]);
+      const results = await Promise.all(
+        profiles.map(browserConnectionId =>
+          mcpClient.callTool('browser_get_tab_info', { tabId: 42, browserConnectionId }),
+        ),
+      );
+      expect(results.map(result => (JSON.parse(result.content) as { title: string }).title)).toEqual(profiles);
+    } finally {
+      for (const ws of sockets) ws.close();
+    }
+  });
+
   test('browser_open_tab with connectionId routes to the specified connection', async ({
     mcpServer,
     testServer,
@@ -807,70 +855,6 @@ test.describe('Multi-connection WebSocket support', () => {
       });
       expect(result.isError).toBe(false);
       expect(result.content).toContain('alpha');
-    } finally {
-      wsAlpha?.close();
-      wsBeta?.close();
-    }
-  });
-
-  test('browser tool with unknown tabId falls back gracefully', async ({ mcpServer, mcpClient }) => {
-    let wsAlpha: WebSocket | undefined;
-    let wsBeta: WebSocket | undefined;
-    try {
-      wsAlpha = await createRawWsConnection(mcpServer.port, mcpServer.secret, 'conn-alpha');
-      wsBeta = await createRawWsConnection(mcpServer.port, mcpServer.secret, 'conn-beta');
-      await mcpServer.waitForHealth(h => h.extensionConnections >= 2, 10_000);
-
-      // Set up handleListTabs
-      const handleListTabs = (ws: WebSocket, fakeTabs: Array<Record<string, unknown>>) => {
-        ws.addEventListener('message', (event: MessageEvent) => {
-          try {
-            const msg = JSON.parse(String(event.data)) as Record<string, unknown>;
-            if (msg.method === 'browser.listTabs' && msg.id !== undefined) {
-              ws.send(JSON.stringify({ jsonrpc: '2.0', id: msg.id, result: fakeTabs }));
-            }
-          } catch {
-            // Ignore
-          }
-        });
-      };
-
-      handleListTabs(wsAlpha, [
-        { id: 1001, title: 'Alpha Tab', url: 'http://localhost/alpha', active: true, windowId: 1 },
-      ]);
-      handleListTabs(wsBeta, [
-        { id: 2001, title: 'Beta Tab', url: 'http://localhost/beta', active: true, windowId: 2 },
-      ]);
-
-      await mcpClient.callTool('browser_list_tabs');
-
-      // Set up getTabContent handlers on both — either could respond for the unknown tab
-      const setupGetTabContentHandler = (ws: WebSocket, marker: string) => {
-        ws.addEventListener('message', (event: MessageEvent) => {
-          try {
-            const msg = JSON.parse(String(event.data)) as Record<string, unknown>;
-            if (msg.method === 'browser.getTabContent' && msg.id !== undefined) {
-              ws.send(
-                JSON.stringify({
-                  jsonrpc: '2.0',
-                  id: msg.id,
-                  result: { content: `fallback-from-${marker}`, title: 'Test', url: 'http://test' },
-                }),
-              );
-            }
-          } catch {
-            // Ignore
-          }
-        });
-      };
-      setupGetTabContentHandler(wsAlpha, 'alpha');
-      setupGetTabContentHandler(wsBeta, 'beta');
-
-      // Call with an unknown tabId (9999) — should fall back to some connection, not crash
-      const result = await mcpClient.callTool('browser_get_tab_content', { tabId: 9999 });
-      expect(result.isError).toBe(false);
-      // The result should contain a marker from either connection (we don't know which one)
-      expect(result.content).toMatch(/fallback-from-(alpha|beta)/);
     } finally {
       wsAlpha?.close();
       wsBeta?.close();

@@ -27,7 +27,7 @@ const PermissionSelect = ({
   <Select value={value} onValueChange={(v: string) => onValueChange(v as ToolPermission)}>
     <Select.Trigger
       className={cn(
-        'h-6 w-[4.5rem] min-w-0 px-1.5 py-0 font-mono font-semibold text-xs shadow-none focus:shadow-none',
+        'h-6 w-[4.5rem] min-w-0 px-1.5 py-0 font-mono text-xs font-semibold shadow-none focus:shadow-none',
         muted && 'border-border/50 text-muted-foreground',
       )}
       onClick={(e: React.MouseEvent) => e.stopPropagation()}
@@ -35,7 +35,7 @@ const PermissionSelect = ({
       aria-label={ariaLabel}>
       <Select.Value />
     </Select.Trigger>
-    <Select.Content className="font-mono font-semibold text-xs">
+    <Select.Content className="font-mono text-xs font-semibold">
       {(['off', 'ask', 'auto'] as const).map(p => (
         <Select.Item
           key={p}
@@ -83,7 +83,7 @@ const ToolRow = ({
   return (
     <div
       className={cn(
-        'flex items-center gap-2 border-border border-b border-l-2 border-l-transparent px-3 py-1.5 transition-colors last:border-b-0 even:bg-muted/10',
+        'border-border even:bg-muted/10 flex items-center gap-2 border-b border-l-2 border-l-transparent px-3 py-1.5 transition-colors last:border-b-0',
         active && 'border-l-primary bg-primary/5',
         enabled ? 'hover:bg-primary/10' : 'hover:bg-muted/50',
         disabled && 'opacity-50',
@@ -95,7 +95,7 @@ const ToolRow = ({
             <div className={`truncate text-sm ${muted ? 'text-muted-foreground' : 'text-foreground'}`}>
               {displayName}
             </div>
-            <div className="truncate text-muted-foreground text-xs">{displayDescription}</div>
+            <div className="text-muted-foreground truncate text-xs">{displayDescription}</div>
           </div>
         </Tooltip.Trigger>
         <Tooltip.Content>{displayDescription}</Tooltip.Content>

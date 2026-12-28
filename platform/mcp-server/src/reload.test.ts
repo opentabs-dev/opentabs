@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { savePluginSettings } from './config.js';
 import { stopFileWatching } from './file-watcher.js';
 import { performConfigReload, performReload } from './reload.js';
 import { resetGlobalPathsCache } from './resolver.js';
@@ -532,6 +533,13 @@ describe('performConfigReload', () => {
     } else {
       delete process.env.OPENTABS_CONFIG_DIR;
     }
+  });
+
+  test('waits for queued settings to reach disk before rebuilding the registry', async () => {
+    const settings = { demo: { instanceUrl: { staging: 'https://stage.example.org' } } };
+    const write = savePluginSettings(state, settings);
+    await Promise.all([write, performConfigReload(state, [], emptyTransports())]);
+    expect(state.pluginSettings).toEqual(settings);
   });
 
   test('returns plugin count and duration', async () => {

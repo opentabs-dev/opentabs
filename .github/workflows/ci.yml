@@ -126,13 +126,21 @@ jobs:
       - name: Build platform
         run: npm run build
 
+      - name: Check plugins against the workspace SDK
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            git fetch --no-tags origin "$BASE_REF"
+            npm run check:plugins:local -- "--changed=origin/$BASE_REF"
+          else
+            npm run check:plugins:local
+          fi
+
       # On a PR, only build + check the plugins the PR actually touches, so an
       # unrelated plugin's pre-existing failure cannot block a contributor.
       # On push to main, check every plugin as the integration gate.
       - name: Build plugins
         run: |
           if [ -n "$BASE_REF" ]; then
-            git fetch --no-tags origin "$BASE_REF"
             npm run build:plugins:changed -- "--changed=origin/$BASE_REF"
           else
             npm run build:plugins

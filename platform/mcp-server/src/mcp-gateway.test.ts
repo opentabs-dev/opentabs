@@ -38,6 +38,20 @@ const createMockCallbacks = (): DispatchCallbacks => ({
   onToolConfigChanged: () => {},
 });
 
+test('compact discovery counts plugins without copying individual schemas', () => {
+  const state = createState();
+  const plugin = createPlugin('demo', ['read', 'write']);
+  state.registry = buildRegistry([plugin], []);
+  const result = handleListTools(state, { view: 'plugins' });
+  const groups = JSON.parse(result.content[0]?.text ?? 'null');
+  expect(groups).toContainEqual({ plugin: 'demo', toolCount: 2 });
+  expect(groups).toContainEqual({ plugin: 'platform', toolCount: 2 });
+  expect(groups).not.toContainEqual(expect.objectContaining({ inputSchema: expect.anything() }));
+  expect(JSON.parse(handleListTools(state, { view: 'plugins', plugin: 'demo' }).content[0]?.text ?? 'null')).toEqual([
+    { plugin: 'demo', toolCount: 2 },
+  ]);
+});
+
 describe('GATEWAY_TOOLS', () => {
   test('has exactly 2 tools', () => {
     expect(GATEWAY_TOOLS).toHaveLength(2);
