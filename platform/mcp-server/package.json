@@ -12,7 +12,7 @@
     "tool-dispatch",
     "plugin-discovery"
   ],
-  "version": "0.0.115",
+  "version": "0.0.116",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -43,7 +43,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
-    "@opentabs-dev/shared": "^0.0.115",
+    "@opentabs-dev/shared": "^0.0.116",
     "ajv": "^8.21.0",
     "open": "^11.0.4",
     "posthog-node": "^6.13.5",

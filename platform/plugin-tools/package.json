@@ -11,7 +11,7 @@
     "plugin-tools",
     "opentabs-plugin"
   ],
-  "version": "0.0.115",
+  "version": "0.0.116",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -35,8 +35,8 @@
     "build": "tsc --build"
   },
   "dependencies": {
-    "@opentabs-dev/plugin-sdk": "^0.0.115",
-    "@opentabs-dev/shared": "^0.0.115",
+    "@opentabs-dev/plugin-sdk": "^0.0.116",
+    "@opentabs-dev/shared": "^0.0.116",
     "commander": "^15.1.0",
     "esbuild": "^0.28.2",
     "picocolors": "^1.1.1",
