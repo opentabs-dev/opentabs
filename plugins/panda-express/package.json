@@ -46,11 +46,11 @@
     "zod": "^4.0.0"
   },
   "dependencies": {
-    "@opentabs-dev/plugin-sdk": "^0.0.115"
+    "@opentabs-dev/plugin-sdk": "^0.0.116"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
-    "@opentabs-dev/plugin-tools": "^0.0.115",
+    "@opentabs-dev/plugin-tools": "^0.0.116",
     "jiti": "^2.7.0",
     "typescript": "^7.1.2",
     "zod": "^4.6.7"
