@@ -53,7 +53,8 @@ jobs:
 
   e2e-shards:
     needs: check
-    runs-on: ubuntu-latest
+    # Keep Chromium system dependencies aligned with the supported Playwright image.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
