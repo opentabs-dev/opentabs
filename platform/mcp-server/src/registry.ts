@@ -89,7 +89,9 @@ const buildRegistry = (
         toolLookup.set(prefixed, cached);
         continue;
       }
-      ajv ??= new AjvValidator({ allErrors: false, useDefaults: true });
+      // Ajv has no built-in formats and throws on unknown ones, so `format` is ignored here.
+      // The adapter checks the input against the tool's own Zod schema before the handler runs.
+      ajv ??= new AjvValidator({ allErrors: false, useDefaults: true, validateFormats: false });
       const { validate, validationErrors } = compileToolValidator(ajv, plugin.name, toolDef.name, toolDef.input_schema);
       toolLookup.set(prefixed, { pluginName: plugin.name, toolName: toolDef.name, validate, validationErrors });
     }

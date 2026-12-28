@@ -199,6 +199,33 @@ describe('buildRegistry', () => {
     expect(lookup?.validate).toBeNull();
     expect(lookup?.validationErrors()).toContain('Schema compilation failed');
   });
+
+  test('compiles schemas that use format and still enforces their pattern', () => {
+    const plugin = makePlugin({
+      tools: [
+        {
+          name: 'create_event',
+          displayName: 'Create Event',
+          description: 'Create an event',
+          icon: 'calendar',
+          input_schema: {
+            type: 'object',
+            properties: {
+              start: { type: 'string', format: 'date-time', pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}$' },
+            },
+            required: ['start'],
+          },
+          output_schema: {},
+        },
+      ],
+    });
+    const registry = buildRegistry([plugin], []);
+
+    const lookup = registry.toolLookup.get('test__create_event');
+    expect(lookup?.validate?.({ start: '2026-01-05T09:00:00' })).toBe(true);
+    expect(lookup?.validate?.({ start: 'tomorrow' })).toBe(false);
+    expect(lookup?.validationErrors()).toContain('must match pattern');
+  });
 });
 
 describe('emptyRegistry', () => {
