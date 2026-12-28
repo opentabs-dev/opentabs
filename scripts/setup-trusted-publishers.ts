@@ -1,5 +1,5 @@
 /** Inspect trusted publishers, or register missing ones through npm's browser-based 2FA flow. */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { packagesFor, parseTarget, REGISTRY, REPOSITORY, ROOT, trustStatus } from './release-packages.ts';
 
@@ -38,13 +38,35 @@ if (!values.apply && !values.check) {
   if (!major || major < 11 || (major === 11 && (minor ?? 0) < 15))
     throw new Error('npm trust requires npm 11.15 or newer.');
   npm(['whoami']);
+  // npm only offers its interactive approval flow when both streams are terminals.
+  // Keep challenge URLs out of the JSON parser and re-read the package after approval.
+  const inspect = (name: string) => {
+    const args = ['trust', 'list', name];
+    const query = () =>
+      spawnSync('npm', [...args, '--json', `--registry=${REGISTRY}`], { cwd: ROOT, encoding: 'utf8' });
+    let result = query();
+    if (result.error) throw result.error;
+    if (result.status !== 0 && /\bEOTP\b/.test(result.stdout + result.stderr)) {
+      if (!process.stdin.isTTY || !process.stdout.isTTY) {
+        throw new Error('Run release:trust in an interactive terminal to approve the npm verification request.');
+      }
+      console.log('Approve in npm and select the five-minute verification window for batch operations.');
+      npm(args);
+      result = query();
+    }
+    if (result.error) throw result.error;
+    if (result.status !== 0) {
+      const code = /\bE[A-Z0-9]+\b/.exec(result.stdout + result.stderr)?.[0] ?? result.status;
+      throw new Error(`Cannot verify npm trust for ${name} (${code}). Run npm trust list ${name} in your terminal.`);
+    }
+    return trustStatus(result.stdout, target);
+  };
   let failures = 0;
   for (const { name } of packages) {
-    const inspect = () => trustStatus(npm(['trust', 'list', name, '--json'], true), target);
-    let status = inspect();
+    let status = inspect(name);
     if (status === 'missing' && values.apply) {
       npm(['trust', 'github', name, '--repository', REPOSITORY, '--file', file, '--allow-publish', '--yes']);
-      status = inspect();
+      status = inspect(name);
     }
     console.log(`${name}: ${status}`);
     if (status !== 'configured') failures++;

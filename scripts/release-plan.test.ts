@@ -21,6 +21,14 @@ describe('npm release plans', () => {
     ).toThrow('match');
   });
 
+  test('a manual patch advances a tagged version exactly once and honors an explicit version', () => {
+    const packages = [{ directory: 'platform/shared', name: '@opentabs-dev/shared', version: '0.0.115' }];
+    expect(platformVersion(packages, 'patch', true)).toBe('0.0.116');
+    expect(platformVersion(packages, 'patch', false)).toBe('0.0.115');
+    expect(platformVersion(packages, '0.1.0', true)).toBe('0.1.0');
+    expect(() => platformVersion(packages, 'minor', true)).toThrow('X.Y.Z');
+  });
+
   test('publishes changes to code, lockfiles and dark icons once and ignores documentation and removed packages', () => {
     const plugins = packagesFor('plugins');
     const selected = changedPlugins(plugins, [

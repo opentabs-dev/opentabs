@@ -80,7 +80,7 @@ If a browser is unavailable and your account supports terminal verification, run
 npm run release:trust -- --target=plugins --only=slack --apply
 ```
 
-Use a comma-separated list for a batch. Omitting `--only` selects the entire target. Resolve conflicting entries in npm settings. The command preserves existing publishers. Complete any interactive verification directly in npm. Keep passwords, one-time codes and access tokens out of the repository and Actions secrets.
+Use a comma-separated list for a batch. Omitting `--only` selects the entire target. Resolve conflicting entries in npm settings. The command preserves existing publishers. Complete any interactive verification directly in npm. For bulk changes, select the [five-minute verification window](https://docs.npmjs.com/cli/v11/commands/npm-trust/) when prompted. Rerunning the command keeps matching entries and resumes the remaining work. Keep passwords, one-time codes and access tokens out of the repository and Actions secrets.
 
 A new publisher needs a [successful first release within two days](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry). Plan the rollout accordingly. Confirm provenance on npm before retiring old tokens. New package names need their initial publication before configuring trust.
 
@@ -88,7 +88,7 @@ A new publisher needs a [successful first release within two days](https://docs.
 
 Both workflows run after successful push CI for the same `main` commit. Pull requests cannot publish. Manual dispatch on `main` defaults to a dry run. Keep the existing release GitHub App configured with the `RELEASE_APP_CLIENT_ID` variable and `RELEASE_APP_PRIVATE_KEY` secret for recording versions and tags.
 
-- **Platform** — Merge a consistent, untagged stable version across all seven package manifests, internal references, extension manifest and root lockfile. Alternatively, enter the next version in **Publish Platform Packages** on GitHub Actions. Preview it first. A live run publishes the packages in dependency order, waits for the new SDK and build tools, updates standalone plugin dependencies, then pushes the release commit and tag together.
+- **Platform** — Merge a consistent, untagged stable version across all seven package manifests, internal references, extension manifest and root lockfile. For a manual release, open **Publish Platform Packages** on GitHub Actions. Keep the default `patch` to increment the tagged version automatically or reuse an untagged version already prepared on main. Enter an explicit stable version for minor or major releases. Preview it first. A live run publishes the packages in dependency order, waits for the new SDK and build tools, updates standalone plugin dependencies, then pushes the release commit and tag together.
 - **Plugins** — **Publish Changed Plugins** compares the tested revision with the last recorded plugin release. Source, manifest, lockfile, TypeScript configuration and icon changes qualify. Each changed plugin gets its own patch increment. A platform dependency update can therefore trigger a batch of plugin releases.
 - **Verification** — The build job runs checks and packs the tarballs. The platform workflow installs the packed CLI in a temporary directory. Only the publish job can request an OIDC token. Its input is the same archive set that passed the dry run.
 

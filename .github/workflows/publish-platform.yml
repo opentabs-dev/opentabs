@@ -8,7 +8,8 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Stable version to release (X.Y.Z). Leave empty to use the merged version.
+        description: Use patch to select the next patch automatically, or enter an explicit X.Y.Z version.
+        default: patch
         required: false
         type: string
       dry-run:
@@ -69,7 +70,7 @@ jobs:
       - name: Plan platform release
         id: plan
         env:
-          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || '' }}
         run: node scripts/prepare-release.ts platform plan
 
       - name: Build and verify npm tarballs
