@@ -1,0 +1,68 @@
+{
+  "name": "@opentabs-dev/opentabs-plugin-floo",
+  "description": "OpenTabs plugin for Floo",
+  "publishConfig": {
+    "access": "public"
+  },
+  "version": "0.0.89",
+  "type": "module",
+  "main": "dist/adapter.iife.js",
+  "keywords": [
+    "opentabs-plugin",
+    "opentabs",
+    "mcp",
+    "modelcontextprotocol",
+    "chrome-extension",
+    "ai-agent",
+    "browser-automation"
+  ],
+  "opentabs": {
+    "displayName": "Floo",
+    "description": "OpenTabs plugin for Floo",
+    "urlPatterns": [
+      "*://getfloo.com/*"
+    ],
+    "homepage": "https://getfloo.com",
+    "iconSvg": "<svg viewBox=\"0 0 74 74\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"> <rect width=\"74\" height=\"74\" rx=\"16\" fill=\"black\"/> <path d=\"M27 53V21h21v7H36v6h11v7H36v12z\" fill=\"white\"/> </svg>",
+    "iconDarkSvg": "<svg viewBox=\"0 0 74 74\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"> <rect width=\"74\" height=\"74\" rx=\"16\" fill=\"#ffffff\"/> <path d=\"M27 53V21h21v7H36v6h11v7H36v12z\" fill=\"black\"/> </svg>"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc && opentabs-plugin build",
+    "dev": "tsc --watch --preserveWatchOutput & opentabs-plugin build --watch",
+    "type-check": "tsc --noEmit",
+    "lint": "biome lint src/",
+    "lint:fix": "biome lint --fix src/",
+    "format:check": "biome format src/",
+    "format": "biome format --write src/",
+    "check": "npm run build && npm run type-check && npm run lint && npm run format:check"
+  },
+  "peerDependencies": {
+    "zod": "^4.0.0"
+  },
+  "dependencies": {
+    "@opentabs-dev/plugin-sdk": "^0.0.115"
+  },
+  "devDependencies": {
+    "@opentabs-dev/plugin-tools": "^0.0.115",
+    "@biomejs/biome": "2.4.6",
+    "jiti": "^2.6.1",
+    "typescript": "^6.0.3",
+    "zod": "^4.3.6"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/opentabs-dev/opentabs.git",
+    "directory": "plugins/floo"
+  }
+}
